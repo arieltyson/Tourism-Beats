@@ -37,12 +37,27 @@ struct EarthView: UIViewRepresentable {
     private func createEarthNode() -> SCNNode {
         let earth = SCNSphere(radius: 1.0)
         let earthMaterial = SCNMaterial()
-        earthMaterial.diffuse.contents = UIImage(named: "earth_night.jpg")
+        earthMaterial.diffuse.contents = UIColor.black
         earth.firstMaterial = earthMaterial
+        // Decoding the night texture took about 140 ms of the main thread at
+        // launch, so the globe starts dark, as it is at night, and the lights
+        // come on once the texture is ready.
+        Task {
+            earthMaterial.diffuse.contents = await Self.nightTexture()
+        }
 
         let earthNode = SCNNode(geometry: earth)
         earthNode.position = SCNVector3(0, 0, 0)
         return earthNode
+    }
+}
+
+// MARK: - Texture
+
+extension EarthView {
+    /// The Earth at night, decoded away from the main thread.
+    @concurrent nonisolated static func nightTexture() async -> UIImage? {
+        await UIImage(named: "earth_night")?.byPreparingForDisplay()
     }
 }
 
