@@ -32,11 +32,16 @@ final class CitySearchViewModel {
 
     var query = ""
 
-    @ObservationIgnored private let entries: [CitySearchEntry]
+    @ObservationIgnored private let cities: [CityModel]
     @ObservationIgnored private let suggestions: [CityModel]
 
+    /// Every city's searchable names, built on the first typed query. The map
+    /// creates this model each time its view is made, often only to keep the
+    /// first one, so indexing hundreds of cities up front was wasted work.
+    @ObservationIgnored private lazy var entries = self.cities.map(CitySearchEntry.init)
+
     init(cities: [CityModel], suggestedCityIDs: [String] = CitySearchViewModel.suggestedCityIDs) {
-        self.entries = cities.map(CitySearchEntry.init)
+        self.cities = cities
 
         let citiesByID = Dictionary(cities.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let suggested = suggestedCityIDs.compactMap { citiesByID[$0] }
