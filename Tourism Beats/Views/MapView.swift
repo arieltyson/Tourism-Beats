@@ -47,6 +47,14 @@ struct MapView: UIViewControllerRepresentable {
         mapView.setRegion(self.region, animated: false)
         mapView.accessibilityLabel = "Map of destinations"
         mapView.accessibilityHint = "Select a city pin to open destination details"
+        mapView.register(
+            CityMarkerAnnotationView.self,
+            forAnnotationViewWithReuseIdentifier: MKMapViewDefaultAnnotationViewReuseIdentifier
+        )
+        mapView.register(
+            MKMarkerAnnotationView.self,
+            forAnnotationViewWithReuseIdentifier: MKMapViewDefaultClusterAnnotationViewReuseIdentifier
+        )
 
         // Add all pins
         for city in self.cities {
@@ -89,10 +97,37 @@ struct MapView: UIViewControllerRepresentable {
         var parent: MapView
         init(_ parent: MapView) { self.parent = parent }
 
-        func mapView(_: MKMapView, didSelect view: MKAnnotationView) {
+        func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            // Every city shares one reusable, clustering marker, so zooming
+            // out groups hundreds of pins instead of building a view for each.
+            guard !(annotation is MKUserLocation) else { return nil }
+            let identifier = annotation is MKClusterAnnotation
+                ? MKMapViewDefaultClusterAnnotationViewReuseIdentifier
+                : MKMapViewDefaultAnnotationViewReuseIdentifier
+            return mapView.dequeueReusableAnnotationView(withIdentifier: identifier, for: annotation)
+        }
+
+        func mapView(
+            _: MKMapView,
+            clusterAnnotationForMemberAnnotations memberAnnotations: [MKAnnotation]
+        ) -> MKClusterAnnotation {
+            let cluster = MKClusterAnnotation(memberAnnotations: memberAnnotations)
+            cluster.title = String(
+                localized: "\(memberAnnotations.count) cities",
+                comment: "Spoken and shown for a group of city pins on the map"
+            )
+            return cluster
+        }
+
+        func mapView(_ mapView: MKMapView, didSelect annotation: MKAnnotation) {
+            if let cluster = annotation as? MKClusterAnnotation {
+                // A group opens out into its cities rather than being chosen.
+                mapView.deselectAnnotation(cluster, animated: false)
+                mapView.showAnnotations(cluster.memberAnnotations, animated: true)
+                return
+            }
             guard
-                let titleProvider = view.annotation?.title, // String??
-                let name = titleProvider,
+                let name = annotation.title ?? nil,
                 let city = parent.cityByName[name]
             else { return }
 
