@@ -13,10 +13,7 @@ struct CityContainerView: View {
     @State private var settledPageIndex = 0
     /// Whether the pager is still, neither dragged nor gliding.
     @State private var isPagerAtRest = true
-    @State private var loadedPages = CityPagerLoading.pages(
-        around: 0,
-        pageCount: PageDescriptor.defaults.count
-    )
+    @State private var loadedPages = CityPagerLoading.arrivalPages
     @State private var haptic = HapticTrigger()
     @State private var barInsets = EdgeInsets()
     @State private var bucketListConfirmation: BucketListConfirmation?

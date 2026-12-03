@@ -17,6 +17,11 @@ enum CityPagerLoading {
     /// page's first layout and loading have the main thread to themselves.
     static let prebuildPause: Duration = .milliseconds(250)
 
+    /// The pages built as the city opens: only the first, so the push that
+    /// brings the city on screen lays out one page instead of three. The
+    /// pages after it are then built one at a time once the pager is still.
+    static let arrivalPages: Set<Int> = [0]
+
     /// The pages to have built while the pager rests on `index`.
     static func pages(around index: Int, pageCount: Int) -> Set<Int> {
         let pages = (index - Self.reach) ... (index + Self.reach)

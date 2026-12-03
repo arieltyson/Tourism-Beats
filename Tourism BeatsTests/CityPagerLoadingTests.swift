@@ -33,6 +33,17 @@ struct CityPagerLoadingTests {
         #expect(CityPagerLoading.nextPageToPrebuild(around: 4, loadedPages: [2, 3, 4], pageCount: Self.pageCount) == 1)
     }
 
+    @Test func arrivalBuildsOnlyTheFirstPageThenPrebuildsTheNext() {
+        #expect(CityPagerLoading.arrivalPages == [0])
+        #expect(
+            CityPagerLoading.nextPageToPrebuild(
+                around: 0,
+                loadedPages: CityPagerLoading.arrivalPages,
+                pageCount: 5
+            ) == 1
+        )
+    }
+
     @Test func prebuildingStopsOnceEveryPageIsBuilt() {
         let everyPage = Set(0 ..< Self.pageCount)
         #expect(CityPagerLoading.nextPageToPrebuild(around: 1, loadedPages: everyPage, pageCount: Self.pageCount) == nil)
