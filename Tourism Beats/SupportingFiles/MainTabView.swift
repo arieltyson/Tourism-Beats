@@ -22,10 +22,10 @@ struct MainTabView: View {
                             self.selectedTab = .map
                         },
                         onCitySelected: { city in
-                            self.selectedTab = .map
-                            self.mapPath.append(city)
+                            self.homePath.append(city)
                         }
                     )
+                    .cityNavigationDestinations()
                     .toolbarBackground(.hidden, for: .navigationBar)
                     .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
                 }
@@ -36,12 +36,7 @@ struct MainTabView: View {
                     WorldView { city in
                         self.mapPath.append(city)
                     }
-                    .navigationDestination(for: CityModel.self) { city in
-                        CityContainerView(city: city)
-                    }
-                    .navigationDestination(for: MusicRoute.self) { route in
-                        MusicView(city: route.city)
-                    }
+                    .cityNavigationDestinations()
                     .toolbarBackground(.hidden, for: .navigationBar)
                     .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
                 }
