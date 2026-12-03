@@ -30,11 +30,13 @@ final class HomeViewModel {
     private var lowestDealtPosition = 0
     private var highestDealtPosition = -1
 
-    private let timeFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "h:mm a"
-        return formatter
-    }()
+    /// Each card's clock text for `localTimesMinute`, so a drag, which draws
+    /// every card on every frame, formats each city's time once a minute.
+    @ObservationIgnored private var localTimes: [CityModel.ID: String] = [:]
+    @ObservationIgnored private var localTimesMinute: Date?
+
+    /// The length of the minute a card's clock shows.
+    private static let secondsPerMinute: TimeInterval = 60
 
     /// How many different cities the carousel can show.
     var featuredCityCount: Int { self.deck.cityCount }
@@ -91,8 +93,29 @@ final class HomeViewModel {
         }
     }
 
+    /// The time in `city` at `date`, in the reader's own clock style.
     func localTime(for city: CityModel, at date: Date = .now) -> String {
-        self.timeFormatter.timeZone = city.timeZone
-        return self.timeFormatter.string(from: date)
+        let minute = Self.minute(containing: date)
+        if minute != self.localTimesMinute {
+            self.localTimes.removeAll(keepingCapacity: true)
+            self.localTimesMinute = minute
+        }
+        if let time = self.localTimes[city.id] {
+            return time
+        }
+        let time = date.formatted(
+            Date.FormatStyle(date: .omitted, time: .shortened, timeZone: city.timeZone)
+        )
+        self.localTimes[city.id] = time
+        return time
+    }
+
+    /// The start of the minute holding `date`. Every time zone is offset by
+    /// whole minutes, so one minute begins at the same instant everywhere.
+    private static func minute(containing date: Date) -> Date {
+        let seconds = date.timeIntervalSinceReferenceDate
+        return Date(
+            timeIntervalSinceReferenceDate: (seconds / Self.secondsPerMinute).rounded(.down) * Self.secondsPerMinute
+        )
     }
 }

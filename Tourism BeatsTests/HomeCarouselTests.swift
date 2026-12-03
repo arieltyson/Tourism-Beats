@@ -85,18 +85,46 @@ struct HomeCarouselTests {
 
     // MARK: Fixtures
 
+    @Test func aCardsClockShowsTheTimeInItsCity() {
+        let viewModel = HomeViewModel()
+        let date = Date(timeIntervalSinceReferenceDate: 0)
+        let tokyo = Self.city(index: 0, timeZoneIdentifier: "Asia/Tokyo")
+        let expected = date.formatted(
+            Date.FormatStyle(date: .omitted, time: .shortened, timeZone: tokyo.timeZone)
+        )
+
+        #expect(viewModel.localTime(for: tokyo, at: date) == expected)
+    }
+
+    @Test func aCardsClockMovesOnWithTheMinute() {
+        let viewModel = HomeViewModel()
+        let city = Self.city(index: 0)
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+
+        let first = viewModel.localTime(for: city, at: start)
+        let laterThatMinute = viewModel.localTime(for: city, at: start.addingTimeInterval(59))
+        let nextMinute = viewModel.localTime(for: city, at: start.addingTimeInterval(60))
+
+        #expect(first == laterThatMinute)
+        #expect(first != nextMinute)
+    }
+
     private static func cities(count: Int, startingAt start: Int = 0) -> [CityModel] {
         (start ..< start + count).map { self.city(index: $0) }
     }
 
-    private static func city(index: Int, featured: Bool? = nil) -> CityModel {
+    private static func city(
+        index: Int,
+        featured: Bool? = nil,
+        timeZoneIdentifier: String = "UTC"
+    ) -> CityModel {
         CityModel(
             id: "city-\(index)",
             name: "City \(index)",
             country: CountryModel(name: "Country", code: "CC", flag: "🏳️"),
             imageURL: URL(string: "https://example.com/\(index).jpg")!,
             coordinate: CLLocationCoordinate2D(latitude: 0, longitude: 0),
-            timeZoneIdentifier: "UTC",
+            timeZoneIdentifier: timeZoneIdentifier,
             featuredHeroEligibleOverride: featured
         )
     }
