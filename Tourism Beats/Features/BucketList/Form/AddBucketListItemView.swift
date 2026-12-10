@@ -3,13 +3,19 @@ import SwiftUI
 
 // MARK: - AddBucketListItemView
 
-/// A sheet for adding a place to visit or an activity to do.
+/// A sheet for adding a place to visit or an activity to do, or for
+/// changing one already on the list.
 struct AddBucketListItemView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var form = BucketListFormViewModel()
+    @State private var form: BucketListFormViewModel
     @State private var isChoosingCountry = false
+
+    /// - Parameter item: The item to change, or `nil` to add a new one.
+    init(editing item: BucketListItem? = nil) {
+        self._form = State(initialValue: BucketListFormViewModel(editing: item))
+    }
 
     var body: some View {
         NavigationStack {
@@ -43,7 +49,7 @@ struct AddBucketListItemView: View {
                 }
             }
             .animation(self.reduceMotion ? nil : AnimationTokens.snappy, value: self.form.kind)
-            .navigationTitle("Add to Bucket List")
+            .navigationTitle(self.form.isEditing ? "Edit Item" : "Add to Bucket List")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -53,7 +59,7 @@ struct AddBucketListItemView: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add", systemImage: "checkmark", action: self.add)
+                    Button(self.form.isEditing ? "Save" : "Add", systemImage: "checkmark", action: self.add)
                         .disabled(!self.form.canAdd)
                 }
             }

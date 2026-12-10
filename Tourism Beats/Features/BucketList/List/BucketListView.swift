@@ -9,6 +9,7 @@ struct BucketListView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \BucketListItem.dateAdded) private var items: [BucketListItem]
     @State private var isAdding = false
+    @State private var editedItem: BucketListItem?
 
     var body: some View {
         // The view model holds no state of its own, only the rules for
@@ -23,11 +24,15 @@ struct BucketListView: View {
             } else {
                 List {
                     if !places.isEmpty {
-                        BucketListSection(title: "Places to Visit", items: places, viewModel: viewModel)
+                        BucketListSection(title: "Places to Visit", items: places, viewModel: viewModel) {
+                            self.editedItem = $0
+                        }
                     }
 
                     if !activities.isEmpty {
-                        BucketListSection(title: "Activities to Do", items: activities, viewModel: viewModel)
+                        BucketListSection(title: "Activities to Do", items: activities, viewModel: viewModel) {
+                            self.editedItem = $0
+                        }
                     }
                 }
                 .animation(self.reduceMotion ? nil : AnimationTokens.snappy, value: self.items.map(\.isCompleted))
@@ -44,6 +49,9 @@ struct BucketListView: View {
         }
         .sheet(isPresented: self.$isAdding) {
             AddBucketListItemView()
+        }
+        .sheet(item: self.$editedItem) { item in
+            AddBucketListItemView(editing: item)
         }
     }
 }

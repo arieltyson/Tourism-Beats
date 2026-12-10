@@ -2,7 +2,8 @@ import Foundation
 
 // MARK: - BucketListFormViewModel
 
-/// What's being added to the bucket list, and whether it's ready to add.
+/// What's being added to the bucket list, or what an item on it is being
+/// changed to, and whether it's ready to save.
 @MainActor
 @Observable
 final class BucketListFormViewModel {
@@ -15,21 +16,40 @@ final class BucketListFormViewModel {
     /// Whether this form has added its item, so a second tap adds nothing.
     private(set) var hasAdded = false
 
+    /// The item being edited, or `nil` when adding a new one.
+    @ObservationIgnored let editedItem: BucketListItem?
+
     @ObservationIgnored private let countries: [CountryModel]
     @ObservationIgnored private let cities: [CityModel]
 
-    init(countries: [CountryModel], cities: [CityModel]) {
+    init(countries: [CountryModel], cities: [CityModel], editing item: BucketListItem? = nil) {
         self.countries = countries
         self.cities = cities
+        self.editedItem = item
+        guard let item else { return }
+        self.kind = item.kind
+        switch item.kind {
+        case .activity:
+            self.activity = item.title
+        case .place:
+            self.countryCode = item.countryCode
+            self.city = item.cityID.flatMap { id in cities.first { $0.id == id } }
+        }
     }
 
-    /// A form drawing on the app's own countries and cities.
-    convenience init() {
+    /// A form drawing on the app's own countries and cities, for a new item
+    /// or for changing `item`.
+    convenience init(editing item: BucketListItem? = nil) {
         let dataService = DataService()
         self.init(
             countries: (try? dataService.loadCountries()) ?? [],
-            cities: (try? dataService.loadCities()) ?? []
+            cities: (try? dataService.loadCities()) ?? [],
+            editing: item
         )
+    }
+
+    var isEditing: Bool {
+        self.editedItem != nil
     }
 
     var country: CountryModel? {
@@ -120,15 +140,21 @@ final class BucketListFormViewModel {
         }
     }
 
-    /// Adds what's been entered, if it's ready.
+    /// Adds what's been entered, or saves it over the item being edited, if
+    /// it's ready.
     @discardableResult
     func add(to list: BucketListViewModel) -> Bool {
         guard self.canAdd else { return false }
-        switch self.kind {
-        case .place:
+        switch (self.kind, self.editedItem) {
+        case let (.place, item?):
+            guard let country else { return false }
+            list.update(item, toCountry: country, city: self.city)
+        case (.place, nil):
             guard let country else { return false }
             list.addPlace(country: country, city: self.city)
-        case .activity:
+        case let (.activity, item?):
+            guard list.update(item, toActivity: self.activity) else { return false }
+        case (.activity, nil):
             guard list.addActivity(self.activity) != nil else { return false }
         }
         self.hasAdded = true
