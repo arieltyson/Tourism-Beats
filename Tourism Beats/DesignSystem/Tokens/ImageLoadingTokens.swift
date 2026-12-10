@@ -18,4 +18,9 @@ enum ImageLoadingTokens {
     /// How wide a Wikimedia image is requested for cards and heroes. Wikimedia
     /// pre-renders and caches this standard width at its edge.
     static let wikimediaDisplayWidth = 1_280
+    /// The longer side of the tiny city photos bundled with the app.
+    static let thumbnailPixelSize = 48
+    /// How softly a bundled thumbnail is blurred, so its few pixels read as a
+    /// photo coming into focus rather than as blocks.
+    static let thumbnailBlurRadius: CGFloat = 12
 }

@@ -3,6 +3,9 @@ import SwiftUI
 
 /// Loads a remote city image with a smooth loading transition, placeholder, and failure state.
 ///
+/// Until the photo arrives, its bundled thumbnail shows blurred in its place
+/// (see ``CityImagePlaceholder``), so even a fresh launch never opens on a spinner.
+///
 /// Loads through ``ImagePipeline``: decoded images stay in memory and the
 /// downloads in the shared `URLCache` on disk, so a city seen once appears at once.
 /// The view fills whatever bounds its parent establishes, which keeps framing
@@ -29,11 +32,7 @@ struct CachedCityImage: View {
         PipelineImage(url: self.url) { phase in
             switch phase {
             case .empty:
-                self.placeholder
-                    .overlay {
-                        DelayedProgressView()
-                            .tint(.white)
-                    }
+                CityImagePlaceholder(url: self.url)
             case let .success(image):
                 self.scaledImage(image)
             case .failure:
