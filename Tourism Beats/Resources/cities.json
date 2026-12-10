@@ -293,6 +293,16 @@
     "timeZoneIdentifier": "America/Los_Angeles"
   },
   {
+    "name": "Half Moon Bay",
+    "countryCode": "US",
+    "administrativeArea": "California",
+    "imageURL": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/2009_aerial_view_of_Pillar_Point_Harbor_and_Bluff.jpg/1280px-2009_aerial_view_of_Pillar_Point_Harbor_and_Bluff.jpg",
+    "latitude": 37.4636,
+    "longitude": -122.4286,
+    "timeZoneIdentifier": "America/Los_Angeles",
+    "wikipediaTitle": "Half Moon Bay, California"
+  },
+  {
     "name": "San Jose",
     "countryCode": "US",
     "administrativeArea": "California",
