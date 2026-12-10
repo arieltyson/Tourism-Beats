@@ -57,6 +57,47 @@ struct BucketListViewModelTests {
         #expect(try context.fetchCount(FetchDescriptor<BucketListItem>()) == 2)
     }
 
+    @Test func editingAnActivityKeepsItsPlaceAndProgress() throws {
+        let (viewModel, _, container) = try Self.makeViewModel()
+        defer { withExtendedLifetime(container) {} }
+
+        let item = try #require(viewModel.addActivity("Hot air balloon"))
+        let added = item.dateAdded
+        viewModel.toggleCompletion(of: item)
+
+        #expect(!viewModel.update(item, toActivity: "  "))
+        #expect(viewModel.update(item, toActivity: " Northern lights "))
+        #expect(item.title == "Northern lights")
+        #expect(item.isCompleted)
+        #expect(item.dateAdded == added)
+    }
+
+    @Test func editingAnActivityIntoAPlaceMakesItThatPlace() throws {
+        let (viewModel, _, container) = try Self.makeViewModel()
+        defer { withExtendedLifetime(container) {} }
+
+        let item = try #require(viewModel.addActivity("Temples"))
+        viewModel.update(item, toCountry: Self.japan, city: Self.kyoto)
+
+        #expect(item.kind == .place)
+        #expect(item.title == "Kyoto")
+        #expect(item.cityID == Self.kyoto.id)
+        #expect(viewModel.contains(city: Self.kyoto))
+    }
+
+    @Test func editingIntoAnotherItemMergesThem() throws {
+        let (viewModel, context, container) = try Self.makeViewModel()
+        defer { withExtendedLifetime(container) {} }
+
+        let kyoto = viewModel.addPlace(country: Self.japan, city: Self.kyoto)
+        let japan = viewModel.addPlace(country: Self.japan)
+        viewModel.toggleCompletion(of: japan)
+        viewModel.update(japan, toCountry: Self.japan, city: Self.kyoto)
+
+        #expect(try context.fetchCount(FetchDescriptor<BucketListItem>()) == 1)
+        #expect(kyoto.isCompleted)
+    }
+
     @Test func togglingACityAddsThenRemovesIt() throws {
         let (viewModel, _, container) = try Self.makeViewModel()
         defer { withExtendedLifetime(container) {} }

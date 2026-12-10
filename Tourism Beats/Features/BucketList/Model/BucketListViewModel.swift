@@ -77,6 +77,32 @@ final class BucketListViewModel {
         self.save()
     }
 
+    /// Changes an item into the activity given, unless it's only whitespace.
+    /// If another item is already that activity, the two become one.
+    @discardableResult
+    func update(_ item: BucketListItem, toActivity text: String) -> Bool {
+        let title = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return false }
+        if let existing = self.activity(titled: title), existing != item {
+            self.merge(item, into: existing)
+            return true
+        }
+        item.update(activity: title)
+        self.save()
+        return true
+    }
+
+    /// Changes an item into the place given. If another item is already that
+    /// place, the two become one.
+    func update(_ item: BucketListItem, toCountry country: CountryModel, city: CityModel?) {
+        if let existing = self.item(country: country, city: city), existing != item {
+            self.merge(item, into: existing)
+            return
+        }
+        item.update(country: country, city: city)
+        self.save()
+    }
+
     func delete(_ item: BucketListItem) {
         self.modelContext.delete(item)
         self.save()
@@ -95,6 +121,12 @@ final class BucketListViewModel {
     }
 
     // MARK: - Private
+
+    /// Keeps `existing` in place of `item`, done if either was.
+    private func merge(_ item: BucketListItem, into existing: BucketListItem) {
+        existing.isCompleted = existing.isCompleted || item.isCompleted
+        self.delete(item)
+    }
 
     /// The list's activity with this title, ignoring case and accents.
     private func activity(titled title: String) -> BucketListItem? {

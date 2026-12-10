@@ -47,6 +47,31 @@ final class BucketListItem {
         self.dateAdded = Date.now
     }
 
+    /// Makes this item the activity given, keeping when it was added and
+    /// whether it's done.
+    func update(activity: String) {
+        self.kindRaw = BucketListItemKind.activity.rawValue
+        self.title = activity
+        self.setPlace(country: nil, city: nil)
+    }
+
+    /// Makes this item the place given, keeping when it was added and
+    /// whether it's done.
+    func update(country: CountryModel, city: CityModel?) {
+        self.kindRaw = BucketListItemKind.place.rawValue
+        self.title = city?.name ?? country.name
+        self.setPlace(country: country, city: city)
+    }
+
+    private func setPlace(country: CountryModel?, city: CityModel?) {
+        self.countryCode = country?.code ?? ""
+        self.countryName = country?.name ?? ""
+        self.countryFlag = country?.flag ?? ""
+        self.cityID = city?.id
+        self.cityName = city?.name
+        self.cityRegion = city?.regionName
+    }
+
     var kind: BucketListItemKind {
         BucketListItemKind(rawValue: self.kindRaw) ?? .activity
     }
