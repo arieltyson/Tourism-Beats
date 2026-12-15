@@ -99,9 +99,11 @@ struct CityContainerView: View {
         }
         // The guide pages are lazy and sit four and five pages down, so start
         // their fetches on arrival; the pages then join the in-flight requests.
-        // The short wait skips the Apple Maps searches when a city is backed out of.
+        // The wait lets the push transition, about 0.35 seconds, finish
+        // smoothly, and skips the Apple Maps searches when a city is backed
+        // straight out of.
         .task(id: self.city.id) {
-            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
             await TripSuggestionsViewModel.prefetchGuides(for: self.city)
         }
         .onChange(of: self.currentPageIndex) { oldValue, newValue in
