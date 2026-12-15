@@ -41,5 +41,12 @@ final class CityRestaurantsViewModel {
             : nil
         self.isLoading = false
         self.hasLoaded = true
+
+        // Cuisines and best dishes from the on-device model fill in once
+        // they're ready. They never change the order, so nothing moves.
+        let labelled = await self.service.labelledRestaurants(for: self.city)
+        if labelled.map(\.id) == self.restaurants.map(\.id), labelled != self.restaurants {
+            self.restaurants = labelled
+        }
     }
 }

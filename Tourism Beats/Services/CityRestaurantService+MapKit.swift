@@ -194,8 +194,44 @@ extension CityRestaurantService {
     /// A candidate for a starred restaurant Apple Maps' ranking left out,
     /// with its address, phone and website looked up by name where Apple Maps
     /// knows it, and from Wikidata alone where it doesn't.
+    /// How many starred restaurants a guide looks up in Apple Maps. Apple
+    /// allows an app 50 searches a minute and a guide already makes seven, so
+    /// only the most starred, which lead the list, are looked up; the rest
+    /// come from Wikidata alone.
+    static let starredLookupLimit = 6
+
+    /// Starred restaurants Apple Maps' ranking left out, the most starred
+    /// looked up all at once.
     @MainActor
-    static func candidate(forStarred match: RestaurantModels.WikidataRestaurantMatch) async -> CityRestaurantCandidate {
+    static func starredCandidates(
+        for missing: [RestaurantModels.WikidataRestaurantMatch]
+    ) async -> [CityRestaurantCandidate] {
+        let ordered = missing.sorted { ($0.michelinStars ?? 0) > ($1.michelinStars ?? 0) }
+        // Map items aren't sendable, so each lookup builds its candidate.
+        let lookedUp = await withTaskGroup(of: (Int, CityRestaurantCandidate).self) { group in
+            for (index, match) in ordered.prefix(Self.starredLookupLimit).enumerated() {
+                group.addTask { await (index, Self.lookedUpCandidate(forStarred: match)) }
+            }
+            var candidates: [Int: CityRestaurantCandidate] = [:]
+            for await (index, candidate) in group {
+                candidates[index] = candidate
+            }
+            return candidates
+        }
+        return ordered.enumerated().map { index, match in
+            lookedUp[index] ?? Self.candidate(forStarred: match, item: nil)
+        }
+    }
+
+    @MainActor
+    private static func lookedUpCandidate(
+        forStarred match: RestaurantModels.WikidataRestaurantMatch
+    ) async -> CityRestaurantCandidate {
+        await self.candidate(forStarred: match, item: self.mapItem(forStarred: match))
+    }
+
+    @MainActor
+    private static func mapItem(forStarred match: RestaurantModels.WikidataRestaurantMatch) async -> MKMapItem? {
         let location = CLLocation(latitude: match.latitude, longitude: match.longitude)
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = match.name
@@ -206,9 +242,14 @@ extension CityRestaurantService {
         )
         request.regionPriority = .required
         request.resultTypes = .pointOfInterest
-        let item = try? await MKLocalSearch(request: request).start().mapItems
+        return try? await MKLocalSearch(request: request).start().mapItems
             .first { $0.location.distance(from: location) < 300 }
+    }
 
+    static func candidate(
+        forStarred match: RestaurantModels.WikidataRestaurantMatch,
+        item: MKMapItem?
+    ) -> CityRestaurantCandidate {
         var candidate = CityRestaurantCandidate(
             id: "wikidata-\(self.coordinateKey(latitude: match.latitude, longitude: match.longitude))",
             name: item?.name ?? match.name,

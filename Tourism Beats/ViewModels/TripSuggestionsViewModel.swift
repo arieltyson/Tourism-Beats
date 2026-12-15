@@ -133,7 +133,8 @@ final class TripSuggestionsViewModel {
         }
 
         async let fetchedActivities = self.activityService.activities(for: self.city)
-        async let fetchedRestaurants = self.restaurantService.restaurants(for: self.city)
+        // Plans pair meals by cuisine, so they wait for the labels.
+        async let fetchedRestaurants = self.restaurantService.labelledRestaurants(for: self.city)
         let (activities, restaurants) = await (fetchedActivities, fetchedRestaurants)
 
         guard !activities.isEmpty || !restaurants.isEmpty else {

@@ -31,14 +31,17 @@ actor CityRestaurantService: CityRestaurantProviding {
     /// Longer than Overpass's own time budget, so a primary source is never cut short.
     private static let primarySourceWait: Duration = .seconds(20)
     /// How long a guide waits for on-device cuisine labels and best dishes
-    /// before showing without them; any that arrive later are saved for the
-    /// next visit.
-    private static let cuisineLabellingGrace: Duration = .seconds(6)
+    /// for someone who asks for them, after which the guide is given as it
+    /// is. The labels took 3 to 5.4 seconds on an iPhone 15 Pro Max.
+    private static let labellingLimit: Duration = .seconds(12)
 
     private var memoryCache: [String: RestaurantModels.CachedPayload] = [:]
     /// Network fetches already underway, so a prefetch and the screen that
     /// needs the result share one fetch instead of running the pipeline twice.
     private var inFlightFetches: [String: Task<[CityRestaurant], Never>] = [:]
+    /// On-device labelling underway, which a page waits on to fill in the
+    /// cuisines and dishes after showing the list.
+    private var labelling: [String: Task<[CityRestaurant], Never>] = [:]
 
     let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
@@ -102,8 +105,7 @@ actor CityRestaurantService: CityRestaurantProviding {
         diskURL: URL
     ) async -> [CityRestaurant] {
         do {
-            let (rankedRestaurants, isPartial) = try await self.fetchRestaurants(for: city)
-            let restaurants = await self.labelOnDevice(rankedRestaurants, in: city, key: key, diskURL: diskURL)
+            let (restaurants, isPartial) = try await self.fetchRestaurants(for: city)
             let payload = RestaurantModels.CachedPayload(
                 fetchedAt: .now,
                 restaurants: restaurants,
@@ -111,6 +113,7 @@ actor CityRestaurantService: CityRestaurantProviding {
             )
             try? self.writeToDisk(payload, at: diskURL)
             self.memoryCache[key] = payload
+            self.labelOnDevice(restaurants, in: city, key: key, diskURL: diskURL)
             return restaurants
         } catch {
             self.logger.error(
@@ -130,38 +133,37 @@ actor CityRestaurantService: CityRestaurantProviding {
 // MARK: - On-Device Labels
 
 extension CityRestaurantService {
-    /// Fills in missing cuisines and the dishes guides single out, waiting
-    /// briefly for the on-device model. When it needs longer, the guide is
-    /// returned as it is and the labels are saved to the cache once they
-    /// arrive.
+    func labelledRestaurants(for city: CityModel) async -> [CityRestaurant] {
+        let restaurants = await self.restaurants(for: city)
+        guard let labelling = self.labelling[Self.cacheKey(for: city)] else { return restaurants }
+        return await labelling.value(within: Self.labellingLimit) ?? restaurants
+    }
+
+    /// Fills in missing cuisines and the dishes guides single out in the
+    /// background, so the guide shows as soon as it's ranked, and saves the
+    /// labels once they arrive.
     private func labelOnDevice(
         _ restaurants: [CityRestaurant],
         in city: CityModel,
         key: String,
         diskURL: URL
-    ) async -> [CityRestaurant] {
+    ) {
         guard RestaurantCuisineLabeler.hasUnlabelled(restaurants) || RestaurantDishLabeler.hasUnlabelled(restaurants)
-        else { return restaurants }
+        else { return }
 
         let classifier = self.cuisineClassifier
         let suggester = self.dishSuggester
-        let labelling = Task {
+        let labelled = Task {
             let withCuisines = await RestaurantCuisineLabeler.label(restaurants, in: city, using: classifier)
             return await RestaurantDishLabeler.label(withCuisines, using: suggester)
         }
-        // Waiting through a second task lets the deadline give up on the wait
-        // without cancelling the labelling itself.
-        let wait = Task { await labelling.value }
-
-        if let labelled = await wait.value(within: Self.cuisineLabellingGrace) {
-            return labelled
-        }
-
+        // A page that stops waiting cancels its wait, not the labelling.
+        self.labelling[key] = Task { await labelled.value }
         Task {
-            let labelled = await labelling.value
-            self.storeLateLabels(labelled, key: key, diskURL: diskURL)
+            let restaurants = await labelled.value
+            self.storeLateLabels(restaurants, key: key, diskURL: diskURL)
+            self.labelling[key] = nil
         }
-        return restaurants
     }
 
     private func storeLateLabels(_ restaurants: [CityRestaurant], key: String, diskURL: URL) {
@@ -194,8 +196,26 @@ extension CityRestaurantService {
         let guideSearch = Task { await CityRestaurantWikivoyageService.fetchEatListings(for: city) }
         let chainScan = Task { await self.detectChainsFromWiderScan(for: city) }
 
+        // The awards name the best-known restaurants and their articles, so
+        // those are read while the other sources load.
+        let articleReading = Task { [session = self.session] in
+            await RestaurantWikipediaService.articles(
+                for: Self.pagesWorthReading(in: awardSearch.value ?? []),
+                session: session
+            )
+        }
+
         let mapKitResults = await Self.multiQueryMapKitSearch(for: city)
         let wait = mapKitResults.isEmpty ? Self.primarySourceWait : Self.enrichmentGrace
+        // Starred restaurants Apple Maps' ranking left out are looked up while
+        // the slower sources finish.
+        let starredLookup = Task { @MainActor in
+            let missing = await CityRestaurantWikidataService.starredRestaurantsMissing(
+                from: awardSearch.value ?? [],
+                in: Self.mergeResults(mapKit: mapKitResults, overpass: [], cityName: city.name)
+            )
+            return await Self.starredCandidates(for: missing)
+        }
 
         async let overpassResult = overpassSearch.value(within: wait)
         async let awardResult = awardSearch.value(within: wait)
@@ -229,11 +249,13 @@ extension CityRestaurantService {
                 candidates,
                 with: wikidataMatches
             )
+            let lookedUp = await starredLookup.value(within: Self.enrichmentGrace) ?? []
             for missing in CityRestaurantWikidataService.starredRestaurantsMissing(
                 from: wikidataMatches,
                 in: candidates
             ) {
-                await candidates.append(Self.candidate(forStarred: missing))
+                let fromWikidata = Self.candidate(forStarred: missing, item: nil)
+                candidates.append(lookedUp.first { $0.id == fromWikidata.id } ?? fromWikidata)
             }
         }
 
@@ -249,7 +271,12 @@ extension CityRestaurantService {
             candidates = Self.applyChainSignatures(chainSignatures, to: candidates)
         }
 
-        candidates = await self.withArticles(for: candidates, in: city)
+        candidates = await self.withArticles(
+            for: candidates,
+            in: city,
+            reading: articleReading,
+            requested: Set(Self.pagesWorthReading(in: wikidataMatches))
+        )
         let restaurants = CityRestaurantRanking.topRestaurants(
             from: candidates,
             for: city,
@@ -258,30 +285,45 @@ extension CityRestaurantService {
         return (restaurants, isPartial)
     }
 
-    /// The candidates with Wikipedia articles read for the restaurants that
-    /// will be shown, in their order, and without any an article says has
-    /// closed. Articles don't change a restaurant's score, so a first ranking
-    /// says which to read.
+    /// The candidates with Wikipedia articles for the restaurants that will
+    /// be shown, and without any an article says has closed. Most articles
+    /// have been read while the sources loaded, and any others are read now,
+    /// both within one more grace period. Articles don't change a
+    /// restaurant's score, so a first ranking says which are needed.
     private func withArticles(
         for candidates: [CityRestaurantCandidate],
-        in city: CityModel
+        in city: CityModel,
+        reading: Task<[WikipediaPage: RestaurantWikipediaService.Article], Never>,
+        requested: Set<WikipediaPage>
     ) async -> [CityRestaurantCandidate] {
-        let shownFirst = CityRestaurantRanking.topRestaurants(
+        let unread = CityRestaurantRanking.topRestaurants(
             from: candidates,
             for: city,
             limit: Self.rankedRestaurantLimit
         )
-        .compactMap { restaurant in candidates.first { $0.id == restaurant.id } }
-        guard shownFirst.contains(where: { $0.wikipediaPage != nil }) else { return candidates }
+        .compactMap { restaurant in candidates.first { $0.id == restaurant.id }?.wikipediaPage }
+        .filter { !requested.contains($0) }
 
         let session = self.session
-        let reading = Task { await RestaurantWikipediaService.enrich(shownFirst, session: session) }
-        guard let read = await reading.value(within: Self.enrichmentGrace) else { return candidates }
+        let readingRest = Task {
+            unread.isEmpty ? [:] : await RestaurantWikipediaService.articles(for: unread, session: session)
+        }
+        async let early = reading.value(within: Self.enrichmentGrace)
+        async let late = readingRest.value(within: Self.enrichmentGrace)
+        let articles = await (early ?? [:]).merging(late ?? [:]) { first, _ in first }
+        return RestaurantWikipediaService.applying(articles, to: candidates)
+    }
 
-        let readByID = Dictionary(read.map { ($0.id, $0) }) { first, _ in first }
-        return candidates
-            .map { readByID[$0.id] ?? $0 }
-            .filter { !$0.isClosed }
+    /// The articles of the city's most awarded restaurants, which are the
+    /// ones a guide is most likely to show.
+    static func pagesWorthReading(
+        in matches: [RestaurantModels.WikidataRestaurantMatch]
+    ) -> [WikipediaPage] {
+        matches
+            .filter { $0.wikipediaPage != nil }
+            .sorted { ($0.michelinStars ?? 0, $0.awardCount) > ($1.michelinStars ?? 0, $1.awardCount) }
+            .prefix(self.rankedRestaurantLimit)
+            .compactMap(\.wikipediaPage)
     }
 
     private func overpassCandidatesIfAvailable(

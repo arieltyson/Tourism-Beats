@@ -46,8 +46,6 @@ struct CityRestaurantCandidate: Sendable, Hashable {
     var wikipediaLead: String?
     var wikipediaDishSentences: String?
     var wikipediaURL: URL?
-    /// The restaurant's article says it has closed.
-    var isClosed = false
 
     /// Recommended in the city's Wikivoyage guide by its editors.
     var isGuideRecommended: Bool = false

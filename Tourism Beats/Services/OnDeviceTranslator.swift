@@ -14,15 +14,25 @@ enum OnDeviceTranslator {
         category: "OnDeviceTranslator"
     )
 
+    /// The texts in English, in the same order, or nil when the language
+    /// isn't installed or translation fails.
     @Sendable
-    static func english(_ text: String, from language: String) async -> String? {
+    static func english(_ texts: [String], from language: String) async -> [String]? {
         let source = Locale.Language(identifier: language)
         let english = Locale.Language(identifier: "en")
         guard await LanguageAvailability().status(from: source, to: english) == .installed else { return nil }
 
         let session = TranslationSession(installedSource: source, target: english)
+        let requests = texts.enumerated().map { index, text in
+            TranslationSession.Request(sourceText: text, clientIdentifier: String(index))
+        }
         do {
-            return try await session.translate(text).targetText
+            let responses = try await session.translations(from: requests)
+            let byIndex = Dictionary(responses.compactMap { response in
+                response.clientIdentifier.flatMap(Int.init).map { ($0, response.targetText) }
+            }) { first, _ in first }
+            let translated = texts.indices.compactMap { byIndex[$0] }
+            return translated.count == texts.count ? translated : nil
         } catch {
             Self.logger
                 .info(

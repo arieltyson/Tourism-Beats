@@ -23,54 +23,76 @@ enum RestaurantWikipediaService {
         category: "RestaurantWikipedia"
     )
 
-    /// Turns text in the given language into English, or gives nil.
-    typealias Translate = @Sendable (_ text: String, _ language: String) async -> String?
+    /// Turns texts in one language into English, in the same order, or
+    /// gives nil.
+    typealias Translate = @Sendable (_ texts: [String], _ language: String) async -> [String]?
 
-    /// Fills in the articles of the first `limit` candidates that have one,
-    /// in the order given, and leaves the rest as they are.
-    static func enrich(
-        _ candidates: [CityRestaurantCandidate],
+    /// Reads each page's article, all at once, and gives those that answered.
+    /// Articles in another language are translated a language at a time, in
+    /// one batch, which spares opening a translation session for each.
+    static func articles(
+        for pages: some Collection<WikipediaPage>,
         session: URLSession,
-        limit: Int = 18,
         translate: @escaping Translate = OnDeviceTranslator.english
-    ) async -> [CityRestaurantCandidate] {
-        var seen = Set<WikipediaPage>()
-        let pages = candidates.compactMap(\.wikipediaPage).filter { seen.insert($0).inserted }.prefix(limit)
-        guard !pages.isEmpty else { return candidates }
-
-        let articles = await withTaskGroup(of: (WikipediaPage, Article?).self) { group in
-            for page in pages {
-                group.addTask { await (page, self.article(for: page, session: session, translate: translate)) }
+    ) async -> [WikipediaPage: Article] {
+        let texts = await withTaskGroup(of: (WikipediaPage, PageText?).self) { group in
+            for page in Set(pages) {
+                group.addTask { await (page, self.text(of: page, session: session)) }
             }
-            var found: [WikipediaPage: Article] = [:]
-            for await (page, article) in group {
-                if let article { found[page] = article }
+            var found: [WikipediaPage: PageText] = [:]
+            for await (page, text) in group {
+                if let text { found[page] = text }
             }
             return found
         }
+        return await self.articles(from: texts, translate: translate)
+    }
 
-        return candidates.map { candidate in
+    /// An article's plain text and its address.
+    struct PageText: Sendable {
+        let extract: String
+        let url: URL?
+    }
+
+    static func articles(
+        from texts: [WikipediaPage: PageText],
+        translate: Translate
+    ) async -> [WikipediaPage: Article] {
+        var found: [WikipediaPage: Article] = [:]
+        for (page, text) in texts where page.isEnglish {
+            found[page] = self.article(from: text.extract, url: text.url)
+        }
+
+        let foreign = Dictionary(grouping: texts.filter { !$0.key.isEnglish }) { $0.key.language }
+        for (language, pages) in foreign {
+            let openings = pages.map { (page: $0.key, url: $0.value.url, opening: Self.opening(of: $0.value.extract)) }
+                .filter { !$0.opening.isEmpty }
+            guard !openings.isEmpty,
+                  let english = await translate(openings.map(\.opening), language),
+                  english.count == openings.count
+            else { continue }
+            for (original, translated) in zip(openings, english) {
+                found[original.page] = self.article(from: translated, url: original.url)
+            }
+        }
+        return found
+    }
+
+    /// The candidates with what their articles say, leaving out any an
+    /// article says has closed.
+    static func applying(
+        _ articles: [WikipediaPage: Article],
+        to candidates: [CityRestaurantCandidate]
+    ) -> [CityRestaurantCandidate] {
+        candidates.compactMap { candidate in
             guard let page = candidate.wikipediaPage, let article = articles[page] else { return candidate }
+            guard !article.isClosed else { return nil }
             var enriched = candidate
             enriched.wikipediaLead = article.lead
             enriched.wikipediaDishSentences = article.dishSentences
             enriched.wikipediaURL = article.url
-            enriched.isClosed = article.isClosed
             return enriched
         }
-    }
-
-    static func article(
-        for page: WikipediaPage,
-        session: URLSession,
-        translate: Translate
-    ) async -> Article? {
-        guard let text = await self.text(of: page, session: session) else { return nil }
-        guard !page.isEnglish else { return self.article(from: text.extract, url: text.url) }
-
-        let opening = Self.opening(of: text.extract)
-        guard !opening.isEmpty, let english = await translate(opening, page.language) else { return nil }
-        return self.article(from: english, url: text.url)
     }
 
     /// The first three sentences of an article's opening paragraph, which is
@@ -87,7 +109,7 @@ enum RestaurantWikipediaService {
         return sentences.joined(separator: " ")
     }
 
-    private static func text(of page: WikipediaPage, session: URLSession) async -> (extract: String, url: URL?)? {
+    private static func text(of page: WikipediaPage, session: URLSession) async -> PageText? {
         let title = page.title
         var components = URLComponents(string: "https://\(page.language).wikipedia.org/w/api.php")
         components?.queryItems = [
@@ -115,7 +137,7 @@ enum RestaurantWikipediaService {
             guard let http = response as? HTTPURLResponse, 200 ..< 300 ~= http.statusCode else { return nil }
             let decoded = try JSONDecoder().decode(Response.self, from: data)
             guard let found = decoded.query?.pages.first, let text = found.extract, !text.isEmpty else { return nil }
-            return (text, found.fullurl.flatMap(URL.init(string:)))
+            return PageText(extract: text, url: found.fullurl.flatMap(URL.init(string:)))
         } catch {
             self.logger
                 .info(
