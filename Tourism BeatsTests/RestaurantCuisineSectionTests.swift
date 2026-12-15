@@ -26,11 +26,29 @@ struct RestaurantCuisineSectionTests {
         ("smoothie", .juice),
         ("latte", .coffee),
         ("ital", .italian),
+        ("Jollof", .nigerian),
+        ("soul", .soulFood),
+        ("Poutine", .canadian),
+        ("Argentinian", .southAmerican),
     ])
     func searchFindsCuisinesByLabelOrKeyword(query: String, expected: RestaurantCuisine) {
         let results = RestaurantCuisineSection.sections(matching: query).flatMap(\.cuisines)
 
         #expect(results.contains(expected))
+    }
+
+    @Test func worldCuisinesIncludeTheRegionalAndContinentalCuisines() {
+        let world = RestaurantCuisineSection.sections(matching: "")
+            .first { $0.category == .world }?
+            .cuisines
+            .map(\.label) ?? []
+
+        for label in [
+            "Canadian", "African", "European", "Asian", "South American",
+            "Southern & Soul Food", "Nigerian",
+        ] {
+            #expect(world.contains(label), "\(label) is missing from World Cuisines")
+        }
     }
 
     @Test func searchingAGroupNameListsTheWholeGroup() {

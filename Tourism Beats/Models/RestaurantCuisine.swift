@@ -5,7 +5,9 @@ import Foundation
 /// What a journal restaurant serves. Raw values are persisted, so existing
 /// cases must never be renamed.
 enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
+    case african
     case american
+    case asian
     case bakery
     case bar
     case bistro
@@ -16,12 +18,14 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
     case burgers
     case cafe
     case californian
+    case canadian
     case caribbean
     case chinese
     case coffee
     case dessert
     case english
     case ethiopian
+    case european
     case fastFood
     case french
     case fusion
@@ -37,6 +41,7 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
     case mediterranean
     case mexican
     case middleEastern
+    case nigerian
     case other
     case persian
     case peruvian
@@ -45,6 +50,8 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
     case russian
     case seafood
     case snack
+    case soulFood
+    case southAmerican
     case spanish
     case steakhouse
     case sushi
@@ -59,8 +66,12 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
+        case .african:
+            "African"
         case .american:
             "American"
+        case .asian:
+            "Asian"
         case .bakery:
             "Bakery"
         case .bar:
@@ -81,6 +92,8 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
             "Cafe"
         case .californian:
             "Californian"
+        case .canadian:
+            "Canadian"
         case .caribbean:
             "Caribbean"
         case .chinese:
@@ -93,6 +106,8 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
             "English"
         case .ethiopian:
             "Ethiopian"
+        case .european:
+            "European"
         case .fastFood:
             "Fast Food"
         case .french:
@@ -123,6 +138,8 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
             "Mexican"
         case .middleEastern:
             "Middle Eastern"
+        case .nigerian:
+            "Nigerian"
         case .other:
             "Other"
         case .persian:
@@ -139,6 +156,10 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
             "Seafood"
         case .snack:
             "Snack"
+        case .soulFood:
+            "Southern & Soul Food"
+        case .southAmerican:
+            "South American"
         case .spanish:
             "Spanish"
         case .steakhouse:
@@ -170,10 +191,11 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
         case .breakfast, .brunch, .bistro, .burgers, .fastFood, .fusion, .international,
              .other, .pizza, .seafood, .snack, .steakhouse, .sushi, .vegan, .vegetarian:
             .dining
-        case .american, .brazilian, .californian, .caribbean, .chinese, .english,
-             .ethiopian, .french, .german, .greek, .indian, .italian, .japanese, .korean,
-             .lebanese, .mediterranean, .mexican, .middleEastern, .persian, .peruvian,
-             .portuguese, .russian, .spanish, .thai, .turkish, .vietnamese:
+        case .african, .american, .asian, .brazilian, .californian, .canadian, .caribbean,
+             .chinese, .english, .ethiopian, .european, .french, .german, .greek, .indian,
+             .italian, .japanese, .korean, .lebanese, .mediterranean, .mexican, .middleEastern,
+             .nigerian, .persian, .peruvian, .portuguese, .russian, .soulFood, .southAmerican,
+             .spanish, .thai, .turkish, .vietnamese:
             .world
         }
     }
@@ -195,6 +217,20 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
             ["Ice Cream", "Gelato"]
         case .bakery:
             ["Pastry", "Patisserie"]
+        case .african:
+            ["West African", "East African", "Senegalese", "Ghanaian"]
+        case .asian:
+            ["Pan-Asian"]
+        case .canadian:
+            ["Poutine", "Québécois"]
+        case .european:
+            ["Continental"]
+        case .nigerian:
+            ["Jollof", "Suya", "Naija"]
+        case .soulFood:
+            ["Cajun", "Creole", "Barbecue"]
+        case .southAmerican:
+            ["Latin American", "Argentinian", "Colombian", "Venezuelan"]
         default:
             []
         }
