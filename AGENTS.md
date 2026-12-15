@@ -59,7 +59,7 @@ Tourism Beats is a SwiftUI travel guide and trip planner for iPhone covering 544
 
 | Job | What it runs |
 | --- | --- |
-| ios | `xcodebuild test` for `Tourism BeatsTests` on the "Tourism Beats Check" simulator, which builds the app and the widget |
+| ios | `xcodebuild test` for `Tourism BeatsTests` on the "Tourism Beats Check" simulator, which builds the app and the widget. Tests run one at a time, so a failure's log names the expectation that failed |
 | lint | `swiftlint lint` on the app's source, which fails on errors and lists warnings |
 
 The UI tests in `Tourism BeatsUITests` aren't part of the checks, because suites such as `CityPagerUITests` take 5 to 20 minutes and sometimes hang on this Mac, and the owner checks touch and scrolling on a phone. Run a single UI test case only when asked.
@@ -69,6 +69,6 @@ The build needs four files and folders that Git ignores, which the harness copie
 ## Conventions
 
 - The app targets iOS 26 and later with Swift 6 strict concurrency, MVVM with `@Observable` view models on the main actor, and actor-based services.
-- Tests use Swift Testing (`@Test`, `#expect`) and live in `Tourism BeatsTests`. When iterating, run only the suites that apply with `harness run ios -- -only-testing:"Tourism BeatsTests/<Suite>"`, which uses the ios job's own build settings on the working folder and keeps its build warm between runs.
+- Tests use Swift Testing (`@Test`, `#expect`) and live in `Tourism BeatsTests`. When iterating, run only the suites that apply with `harness run ios -- -only-testing:"Tourism BeatsTests/<Suite>"`, which uses the ios job's own build settings on the working folder and keeps its build warm between runs. To run on a connected iPhone, add `--set destination=id=<device id>` before the `--`, and `-allowProvisioningUpdates` after it.
 - City data lives in `Tourism Beats/Resources/cities.json`, and the scripts in `Scripts` generate airports, bundled city thumbnails and the walking routes. A city whose Walk Score reaches 90 needs a route in `Scripts/generate_walking_routes.py`, which a test checks. The script caches OpenStreetMap responses in `Scripts/.overpass-cache`, so rerunning it changes only what you change.
 - Keep on-device Instruments recordings to 25 to 50 seconds, and delete the raw trace files they leave in the temporary folder, as [the profiling notes](docs/engineering/device-profiling-2026-12.md) explain.

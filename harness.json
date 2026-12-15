@@ -17,6 +17,9 @@
         "Tourism Beats.xcodeproj",
         "Tourism-Beats-Info.plist"
       ],
+      "params": {
+        "destination": "platform=iOS Simulator,name=Tourism Beats Check"
+      },
       "steps": [
         {
           "name": "test",
@@ -28,7 +31,7 @@
             "-scheme",
             "Tourism Beats",
             "-destination",
-            "platform=iOS Simulator,name=Tourism Beats Check",
+            "{destination}",
             "-only-testing:Tourism BeatsTests",
             "-derivedDataPath",
             "{cache}/DerivedData",
@@ -36,7 +39,8 @@
             "{cache}/SourcePackages",
             "-skipPackagePluginValidation",
             "-skipMacroValidation",
-            "-quiet"
+            "-parallel-testing-enabled",
+            "NO"
           ],
           "timeoutMinutes": 45
         }
