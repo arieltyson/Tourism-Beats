@@ -69,6 +69,6 @@ The build needs four files and folders that Git ignores, which the harness copie
 ## Conventions
 
 - The app targets iOS 26 and later with Swift 6 strict concurrency, MVVM with `@Observable` view models on the main actor, and actor-based services.
-- Tests use Swift Testing (`@Test`, `#expect`) and live in `Tourism BeatsTests`. When iterating, run only the suites that apply with `-only-testing:"Tourism BeatsTests/<Suite>"`.
+- Tests use Swift Testing (`@Test`, `#expect`) and live in `Tourism BeatsTests`. When iterating, run only the suites that apply with `harness run ios -- -only-testing:"Tourism BeatsTests/<Suite>"`, which uses the ios job's own build settings on the working folder and keeps its build warm between runs.
 - City data lives in `Tourism Beats/Resources/cities.json`, and the scripts in `Scripts` generate airports, bundled city thumbnails and the walking routes. A city whose Walk Score reaches 90 needs a route in `Scripts/generate_walking_routes.py`, which a test checks. The script caches OpenStreetMap responses in `Scripts/.overpass-cache`, so rerunning it changes only what you change.
 - Keep on-device Instruments recordings to 25 to 50 seconds, and delete the raw trace files they leave in the temporary folder, as [the profiling notes](docs/engineering/device-profiling-2026-12.md) explain.
