@@ -156,13 +156,14 @@ enum CityRestaurantAPIModels {
         let awardLabel: WikidataValue?
         let michelinStars: WikidataValue?
         let article: WikidataValue?
+        let localArticle: WikidataValue?
     }
 
     struct WikidataValue: Decodable {
         let value: String
     }
 
-    struct WikidataRestaurantMatch: Sendable {
+    struct WikidataRestaurantMatch: Sendable, Codable, Equatable {
         let name: String
         let latitude: Double
         let longitude: Double
@@ -171,8 +172,9 @@ enum CityRestaurantAPIModels {
         /// The awards' names, such as "Bib Gourmand", for the recommendation.
         var awardNames: [String] = []
         var michelinStars: Int?
-        /// The restaurant's English Wikipedia article, when it has one.
-        var wikipediaTitle: String?
+        /// The restaurant's English Wikipedia article, or else one in its
+        /// country's language.
+        var wikipediaPage: WikipediaPage?
     }
 
     enum ServiceError: Error {

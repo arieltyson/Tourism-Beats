@@ -40,8 +40,9 @@ struct CityRestaurantCandidate: Sendable, Hashable {
     var isMichelinRecognized: Bool = false
     var awardNames: [String] = []
     var michelinStars: Int?
-    /// The restaurant's English Wikipedia article, and what it says.
-    var wikipediaTitle: String?
+    /// The restaurant's Wikipedia article, in English when there is one and
+    /// otherwise in its country's language, and what it says.
+    var wikipediaPage: WikipediaPage?
     var wikipediaLead: String?
     var wikipediaDishSentences: String?
     var wikipediaURL: URL?

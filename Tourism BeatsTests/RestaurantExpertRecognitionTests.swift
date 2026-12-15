@@ -59,7 +59,7 @@ struct RestaurantExpertRecognitionTests {
         let frenchLaundry = CityRestaurantAPIModels.WikidataRestaurantMatch(
             name: "The French Laundry", latitude: 38.4044, longitude: -122.3650, awardCount: 1,
             isMichelinRecognized: true, awardNames: ["Michelin star"], michelinStars: 3,
-            wikipediaTitle: "The French Laundry"
+            wikipediaPage: WikipediaPage(title: "The French Laundry")
         )
         let bistro = CityRestaurantAPIModels.WikidataRestaurantMatch(
             name: "Gott's Roadside", latitude: 38.30, longitude: -122.29, awardCount: 0, isMichelinRecognized: false
@@ -94,12 +94,46 @@ struct RestaurantExpertRecognitionTests {
         #expect(CityRestaurantWikidataService.withoutDisambiguation("AOC (restaurant)") == "AOC")
     }
 
-    @Test func readsTheArticleTitleFromItsAddress() {
+    @Test func anArticleInAnotherLanguageIsCutToItsOpeningBeforeTranslation() {
+        let text = "すきやばし次郎（すきやばしじろう）は、東京都中央区銀座にある寿司店。店主は小野二郎。三つ星を獲得した。四文目。\n== 歴史 ==\n長い歴史。"
+
+        #expect(RestaurantWikipediaService.opening(of: text)
+            == "すきやばし次郎は、東京都中央区銀座にある寿司店。 店主は小野二郎。 三つ星を獲得した。"
+        )
+    }
+
+    @Test func savedAwardsAreUsedForTwoWeeks() throws {
+        let file = FileManager.default.temporaryDirectory
+            .appending(path: "awards-\(UUID().uuidString)", directoryHint: .isDirectory)
+            .appending(path: "paris.json")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let saved = Date(timeIntervalSince1970: 1_000_000)
+        let starred = CityRestaurantAPIModels.WikidataRestaurantMatch(
+            name: "Arpège", latitude: 48.856, longitude: 2.317, awardCount: 1, isMichelinRecognized: true,
+            michelinStars: 3
+        )
+
+        CityRestaurantWikidataService.save([starred], at: file, now: saved)
+
         #expect(CityRestaurantWikidataService
-            .articleTitle(from: "https://en.wikipedia.org/wiki/The_French_Laundry") == "The French Laundry"
+            .savedAwards(at: file, now: saved.addingTimeInterval(60 * 60 * 24 * 13)) == [starred]
         )
         #expect(CityRestaurantWikidataService
-            .articleTitle(from: "https://en.wikipedia.org/wiki/Caf%C3%A9_de_Flore") == "Café de Flore"
+            .savedAwards(at: file, now: saved.addingTimeInterval(60 * 60 * 24 * 15)) == nil
         )
+    }
+
+    @Test func readsTheArticleAndItsLanguageFromItsAddress() {
+        #expect(WikipediaPage(url: "https://en.wikipedia.org/wiki/The_French_Laundry")
+            == WikipediaPage(title: "The French Laundry")
+        )
+        #expect(WikipediaPage(url: "https://en.wikipedia.org/wiki/Caf%C3%A9_de_Flore")?.title == "Café de Flore")
+        #expect(
+            WikipediaPage(
+                url: "https://ja.wikipedia.org/wiki/%E3%81%99%E3%81%8D%E3%82%84%E3%81%B0%E3%81%97%E6%AC%A1%E9%83%8E"
+            )
+                == WikipediaPage(title: "すきやばし次郎", language: "ja")
+        )
+        #expect(WikipediaPage(url: "https://ja.wikivoyage.org/wiki/Tokyo") == nil)
     }
 }

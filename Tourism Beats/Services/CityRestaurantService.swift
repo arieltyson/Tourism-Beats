@@ -9,7 +9,7 @@ typealias RestaurantModels = CityRestaurantAPIModels
 
 actor CityRestaurantService: CityRestaurantProviding {
     static let shared = CityRestaurantService()
-    private static let cacheVersion = "v12"
+    private static let cacheVersion = "v13"
     /// The City tab shows the top six, but trip planning needs enough distinct
     /// restaurants to suggest a different meal for each day of a longer trip.
     private static let rankedRestaurantLimit = 18
@@ -181,7 +181,7 @@ extension CityRestaurantService {
         // Overpass becomes the primary source and is waited for in full.
         let overpassSearch = Task { await self.overpassCandidatesIfAvailable(for: city) }
         let awardSearch = Task { [session = self.session] in
-            await CityRestaurantWikidataService.fetchAwards(for: city, session: session)
+            await CityRestaurantWikidataService.awards(for: city, session: session)
         }
         let guideSearch = Task { await CityRestaurantWikivoyageService.fetchEatListings(for: city) }
         let chainScan = Task { await self.detectChainsFromWiderScan(for: city) }
@@ -194,7 +194,8 @@ extension CityRestaurantService {
         async let chainResult = chainScan.value(within: wait)
         async let guideResult = guideSearch.value(within: wait)
         let (overpass, awards, chains, guideListings) = await (overpassResult, awardResult, chainResult, guideResult)
-        let isPartial = overpass == nil || awards == nil || chains == nil || guideListings == nil
+        let isPartial = overpass == nil || awards == nil || awards == .some(nil) || chains == nil || guideListings ==
+            nil
 
         let overpassCandidates = overpass ?? []
         var candidates: [CityRestaurantCandidate]
@@ -214,7 +215,7 @@ extension CityRestaurantService {
             throw RestaurantModels.ServiceError.invalidResponse
         }
 
-        let wikidataMatches = awards ?? []
+        let wikidataMatches = (awards ?? nil) ?? []
         if !wikidataMatches.isEmpty {
             candidates = CityRestaurantWikidataService.enrichCandidates(
                 candidates,
@@ -263,7 +264,7 @@ extension CityRestaurantService {
             limit: Self.rankedRestaurantLimit
         )
         .compactMap { restaurant in candidates.first { $0.id == restaurant.id } }
-        guard shownFirst.contains(where: { $0.wikipediaTitle != nil }) else { return candidates }
+        guard shownFirst.contains(where: { $0.wikipediaPage != nil }) else { return candidates }
 
         let session = self.session
         let reading = Task { await RestaurantWikipediaService.enrich(shownFirst, session: session) }

@@ -234,7 +234,7 @@ extension CityRestaurantService {
         candidate.isMichelinRecognized = match.isMichelinRecognized
         candidate.awardNames = match.awardNames
         candidate.michelinStars = match.michelinStars
-        candidate.wikipediaTitle = match.wikipediaTitle
+        candidate.wikipediaPage = match.wikipediaPage
         candidate.mapItemIdentifier = item?.identifier?.rawValue
         return candidate
     }

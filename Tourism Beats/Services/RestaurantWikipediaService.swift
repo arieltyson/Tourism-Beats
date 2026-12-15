@@ -3,10 +3,11 @@ import OSLog
 
 // MARK: - RestaurantWikipediaService
 
-/// Reads a notable restaurant's English Wikipedia article: its opening
-/// paragraph, which says objectively what sets the restaurant apart, and any
-/// sentences that single out a dish, which are often deep in the article,
-/// such as The French Laundry's "Oysters and Pearls".
+/// Reads a notable restaurant's Wikipedia article: its opening paragraph,
+/// which says objectively what sets the restaurant apart, and any sentences
+/// that single out a dish, which are often deep in the article, such as The
+/// French Laundry's "Oysters and Pearls". An article in another language,
+/// such as most of Tokyo's, has its opening translated into English.
 enum RestaurantWikipediaService {
     struct Article: Sendable, Equatable {
         let lead: String
@@ -22,30 +23,34 @@ enum RestaurantWikipediaService {
         category: "RestaurantWikipedia"
     )
 
+    /// Turns text in the given language into English, or gives nil.
+    typealias Translate = @Sendable (_ text: String, _ language: String) async -> String?
+
     /// Fills in the articles of the first `limit` candidates that have one,
     /// in the order given, and leaves the rest as they are.
     static func enrich(
         _ candidates: [CityRestaurantCandidate],
         session: URLSession,
-        limit: Int = 18
+        limit: Int = 18,
+        translate: @escaping Translate = OnDeviceTranslator.english
     ) async -> [CityRestaurantCandidate] {
-        var seen = Set<String>()
-        let titles = candidates.compactMap(\.wikipediaTitle).filter { seen.insert($0).inserted }.prefix(limit)
-        guard !titles.isEmpty else { return candidates }
+        var seen = Set<WikipediaPage>()
+        let pages = candidates.compactMap(\.wikipediaPage).filter { seen.insert($0).inserted }.prefix(limit)
+        guard !pages.isEmpty else { return candidates }
 
-        let articles = await withTaskGroup(of: (String, Article?).self) { group in
-            for title in titles {
-                group.addTask { await (title, self.article(titled: title, session: session)) }
+        let articles = await withTaskGroup(of: (WikipediaPage, Article?).self) { group in
+            for page in pages {
+                group.addTask { await (page, self.article(for: page, session: session, translate: translate)) }
             }
-            var found: [String: Article] = [:]
-            for await (title, article) in group {
-                if let article { found[title] = article }
+            var found: [WikipediaPage: Article] = [:]
+            for await (page, article) in group {
+                if let article { found[page] = article }
             }
             return found
         }
 
         return candidates.map { candidate in
-            guard let title = candidate.wikipediaTitle, let article = articles[title] else { return candidate }
+            guard let page = candidate.wikipediaPage, let article = articles[page] else { return candidate }
             var enriched = candidate
             enriched.wikipediaLead = article.lead
             enriched.wikipediaDishSentences = article.dishSentences
@@ -55,8 +60,36 @@ enum RestaurantWikipediaService {
         }
     }
 
-    static func article(titled title: String, session: URLSession) async -> Article? {
-        var components = URLComponents(string: "https://en.wikipedia.org/w/api.php")
+    static func article(
+        for page: WikipediaPage,
+        session: URLSession,
+        translate: Translate
+    ) async -> Article? {
+        guard let text = await self.text(of: page, session: session) else { return nil }
+        guard !page.isEnglish else { return self.article(from: text.extract, url: text.url) }
+
+        let opening = Self.opening(of: text.extract)
+        guard !opening.isEmpty, let english = await translate(opening, page.language) else { return nil }
+        return self.article(from: english, url: text.url)
+    }
+
+    /// The first three sentences of an article's opening paragraph, which is
+    /// as much as a recommendation can quote and keeps translation quick.
+    static func opening(of text: String) -> String {
+        let lead = Self.withoutGlosses(text.components(separatedBy: "\n==").first ?? "")
+        var sentences: [String] = []
+        lead.enumerateSubstrings(in: lead.startIndex..., options: [.bySentences, .localized]) { sentence, _, _, stop in
+            if let sentence = sentence?.trimmingCharacters(in: .whitespacesAndNewlines), !sentence.isEmpty {
+                sentences.append(sentence)
+            }
+            if sentences.count == 3 { stop = true }
+        }
+        return sentences.joined(separator: " ")
+    }
+
+    private static func text(of page: WikipediaPage, session: URLSession) async -> (extract: String, url: URL?)? {
+        let title = page.title
+        var components = URLComponents(string: "https://\(page.language).wikipedia.org/w/api.php")
         components?.queryItems = [
             URLQueryItem(name: "action", value: "query"),
             URLQueryItem(name: "prop", value: "extracts|info"),
@@ -81,8 +114,8 @@ enum RestaurantWikipediaService {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse, 200 ..< 300 ~= http.statusCode else { return nil }
             let decoded = try JSONDecoder().decode(Response.self, from: data)
-            guard let page = decoded.query?.pages.first, let text = page.extract, !text.isEmpty else { return nil }
-            return self.article(from: text, url: page.fullurl.flatMap(URL.init(string:)))
+            guard let found = decoded.query?.pages.first, let text = found.extract, !text.isEmpty else { return nil }
+            return (text, found.fullurl.flatMap(URL.init(string:)))
         } catch {
             self.logger
                 .info(
@@ -123,7 +156,7 @@ enum RestaurantWikipediaService {
     /// which interrupt the sentence a reader came for.
     static func withoutGlosses(_ text: String) -> String {
         text
-            .replacingOccurrences(of: #"\s*\([^()]*\)"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s*[(（][^()（）]*[)）]"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"\s*\[[^\]]*\]"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"[ \t]+([,.;])"#, with: "$1", options: .regularExpression)
             .replacingOccurrences(of: #"[ \t]{2,}"#, with: " ", options: .regularExpression)

@@ -22,6 +22,14 @@ Three failures showed on the phone. The French Laundry was missing from Napa. La
 
 On the iPhone, through the real pipeline, 63 of the top six restaurants in 15 cities (90 in all) had a recommendation. In an earlier probe of five cities, the first version wrote one for about one in five. Cities whose restaurants aren't covered by Wikipedia, Wikidata or Wikivoyage, such as Tokyo's and Sanaa's top six, still have none, and best dishes stayed rare at 2 of 90. Free sources name a signature dish for very few restaurants. Even The French Laundry's Wikipedia article doesn't mention "Oysters and Pearls".
 
+### Third round, local-language articles and saved awards
+
+Many cities' notable restaurants are written about only in their own language. Within 15 km of central Tokyo, Wikidata lists 112 restaurants, and 51 have a Japanese Wikipedia article but no English one. When there's no English article, the app now reads the one in the country's language and translates its first three sentences on the device, with Apple's Translation framework, so nothing leaves the phone. It translates only languages the person already has installed, because installing one needs their consent. The on-device language model was tried first, but it invented an owner's name for Sukiyabashi Jiro, while the Translation framework only translates.
+
+Wikidata took between 2 and 16 seconds to answer the same Paris query, depending on its load, and a guide waits only 3 seconds once Apple Maps has answered, so large cities often lost their starred restaurants. Each city's awards are now saved on the phone for two weeks, because Michelin publishes once a year. The query also finishes in the background when the guide stops waiting, so the next visit has the awards.
+
+On the iPhone, a returning visit's top six had a recommendation for 6 of 6 restaurants in Paris (none before), 3 in Tokyo (none before), 3 in Kyoto, 2 in Seoul and 4 in Bangkok.
+
 Apple Maps was also returning the person's own neighbourhood for cities within about 100 km of them, because a search region is only a hint, so Victoria showed no restaurants for someone near Vancouver. Every city search now sets `regionPriority` to `.required`.
 
 ## How the best dish is found, and why this way

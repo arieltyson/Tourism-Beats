@@ -12,10 +12,75 @@ enum CityRestaurantWikidataService {
         category: "CityRestaurantWikidata"
     )
 
+    /// How long a city's awards are kept. Michelin publishes once a year,
+    /// so two weeks keeps stars current while sparing a query that takes
+    /// Wikidata anywhere from 2 to 16 seconds for a large city.
+    static let awardLifetime: TimeInterval = 60 * 60 * 24 * 14
+
+    /// The city's awarded restaurants, from the saved copy while it is fresh
+    /// and otherwise from Wikidata, saving what comes back. The query runs
+    /// in a task of its own, so a guide that stops waiting for it doesn't
+    /// stop it, and the next visit finds the awards saved.
+    static func awards(
+        for city: CityModel,
+        session: URLSession,
+        directory: URL = Self.awardDirectory
+    ) async -> [CityRestaurantAPIModels.WikidataRestaurantMatch]? {
+        let file = directory.appending(path: "\(Self.awardFileName(for: city)).json", directoryHint: .notDirectory)
+        if let saved = Self.savedAwards(at: file) { return saved }
+
+        let query = Task { () -> [CityRestaurantAPIModels.WikidataRestaurantMatch]? in
+            guard let fetched = await self.fetchAwards(for: city, session: session) else { return nil }
+            Self.save(fetched, at: file)
+            return fetched
+        }
+        return await query.value
+    }
+
+    static let awardDirectory = URL.cachesDirectory.appending(path: "RestaurantAwards", directoryHint: .isDirectory)
+
+    private struct SavedAwards: Codable {
+        let savedAt: Date
+        let matches: [CityRestaurantAPIModels.WikidataRestaurantMatch]
+    }
+
+    static func savedAwards(
+        at file: URL,
+        now: Date = .now
+    ) -> [CityRestaurantAPIModels.WikidataRestaurantMatch]? {
+        guard let data = try? Data(contentsOf: file),
+              let saved = try? JSONDecoder().decode(SavedAwards.self, from: data),
+              now.timeIntervalSince(saved.savedAt) < Self.awardLifetime
+        else { return nil }
+        return saved.matches
+    }
+
+    static func save(_ matches: [CityRestaurantAPIModels.WikidataRestaurantMatch], at file: URL, now: Date = .now) {
+        do {
+            try FileManager.default.createDirectory(
+                at: file.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try JSONEncoder().encode(SavedAwards(savedAt: now, matches: matches)).write(to: file, options: .atomic)
+        } catch {
+            self.logger.info("Couldn't save awards: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private static func awardFileName(for city: CityModel) -> String {
+        let identifier = city.id
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .split { !$0.isLetter && !$0.isNumber }
+            .joined(separator: "_")
+        return "v1_\(identifier)"
+    }
+
+    /// Asks Wikidata, giving nil when it can't answer, which is unlike a
+    /// city with no awarded restaurants and so isn't saved.
     static func fetchAwards(
         for city: CityModel,
         session: URLSession
-    ) async -> [CityRestaurantAPIModels.WikidataRestaurantMatch] {
+    ) async -> [CityRestaurantAPIModels.WikidataRestaurantMatch]? {
         let sparqlQuery = self.sparqlQuery(
             latitude: city.coordinate.latitude,
             longitude: city.coordinate.longitude
@@ -27,7 +92,7 @@ enum CityRestaurantWikidataService {
             URLQueryItem(name: "format", value: "json")
         ]
 
-        guard let url = components?.url else { return [] }
+        guard let url = components?.url else { return nil }
 
         do {
             var request = URLRequest(url: url)
@@ -43,7 +108,7 @@ enum CityRestaurantWikidataService {
             guard let http = response as? HTTPURLResponse,
                   200 ..< 300 ~= http.statusCode
             else {
-                return []
+                return nil
             }
 
             let decoder = JSONDecoder()
@@ -56,7 +121,7 @@ enum CityRestaurantWikidataService {
             self.logger.info(
                 "Wikidata enrichment unavailable: \(error.localizedDescription, privacy: .public)"
             )
-            return []
+            return nil
         }
     }
 
@@ -74,7 +139,7 @@ enum CityRestaurantWikidataService {
             enriched.isMichelinRecognized = match.isMichelinRecognized
             enriched.awardNames = match.awardNames
             enriched.michelinStars = match.michelinStars
-            enriched.wikipediaTitle = match.wikipediaTitle
+            enriched.wikipediaPage = match.wikipediaPage
             return enriched
         }
     }
@@ -112,12 +177,6 @@ enum CityRestaurantWikidataService {
     static func withoutDisambiguation(_ name: String) -> String {
         name.replacingOccurrences(of: #"\s*\([^)]*\)$"#, with: "", options: .regularExpression)
     }
-
-    /// The article's title from its URL, such as "The French Laundry".
-    static func articleTitle(from url: String) -> String? {
-        guard let last = URL(string: url)?.lastPathComponent, !last.isEmpty else { return nil }
-        return last.replacingOccurrences(of: "_", with: " ").removingPercentEncoding
-    }
 }
 
 // MARK: - SPARQL Query & Processing
@@ -134,7 +193,7 @@ extension CityRestaurantWikidataService {
         // Michelin records each star count as a qualifier (P1114) on the
         // "Michelin star" award, so the count is read from there.
         """
-        SELECT ?restaurantLabel ?lat ?lon ?awardLabel ?michelinStars ?article WHERE {
+        SELECT ?restaurantLabel ?lat ?lon ?awardLabel ?michelinStars ?article ?localArticle WHERE {
           {
             SELECT ?restaurant
                    (SAMPLE(?latitude) AS ?lat)
@@ -142,6 +201,7 @@ extension CityRestaurantWikidataService {
                    (GROUP_CONCAT(DISTINCT ?awardName; SEPARATOR="|") AS ?awardLabel)
                    (MAX(?stars) AS ?michelinStars)
                    (SAMPLE(?enArticle) AS ?article)
+                   (SAMPLE(?nativeArticle) AS ?localArticle)
                    (COUNT(DISTINCT ?award) AS ?awardCount)
             WHERE {
               SERVICE wikibase:around {
@@ -167,9 +227,19 @@ extension CityRestaurantWikidataService {
                 ?enArticle schema:about ?restaurant ;
                            schema:isPartOf <https://en.wikipedia.org/> .
               }
+              # Many restaurants, such as most of Tokyo's, are written about
+              # only in their own country's language.
+              OPTIONAL {
+                ?restaurant wdt:P17/wdt:P37/wdt:P424 ?languageCode .
+                FILTER(?languageCode != "en")
+                ?nativeArticle schema:about ?restaurant ;
+                               schema:inLanguage ?languageCode ;
+                               schema:isPartOf ?wiki .
+                FILTER(STRENDS(STR(?wiki), ".wikipedia.org/"))
+              }
             }
             GROUP BY ?restaurant
-            ORDER BY DESC(?michelinStars) DESC(?awardCount)
+            ORDER BY DESC(?michelinStars) DESC(?awardCount) DESC(BOUND(?article) || BOUND(?localArticle))
             LIMIT 60
           }
           SERVICE wikibase:label { bd:serviceParam wikibase:language "en,fr,de,es,it,ja,zh" . }
@@ -214,7 +284,7 @@ extension CityRestaurantWikidataService {
                     (awards
                         .contains { $0.localizedCaseInsensitiveCompare("Michelin star") == .orderedSame } ? 1 : nil
                     ),
-                wikipediaTitle: binding.article.flatMap { Self.articleTitle(from: $0.value) }
+                wikipediaPage: (binding.article ?? binding.localArticle).flatMap { WikipediaPage(url: $0.value) }
             )
         }
     }
