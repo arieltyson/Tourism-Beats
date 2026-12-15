@@ -17,24 +17,32 @@ enum CityRestaurantWikidataService {
     /// Wikidata anywhere from 2 to 16 seconds for a large city.
     static let awardLifetime: TimeInterval = 60 * 60 * 24 * 14
 
-    /// The city's awarded restaurants, from the saved copy while it is fresh
-    /// and otherwise from Wikidata, saving what comes back. The query runs
-    /// in a task of its own, so a guide that stops waiting for it doesn't
-    /// stop it, and the next visit finds the awards saved.
+    /// The city's awarded restaurants: the copy saved from Wikidata while it
+    /// is fresh, then the snapshot shipped with the app, and only when the
+    /// app has neither, Wikidata itself. An old snapshot is still used, and
+    /// refreshed in the background for the next visit. The query runs in a
+    /// task of its own, so a guide that stops waiting for it doesn't stop
+    /// it, and what comes back is saved.
     static func awards(
         for city: CityModel,
         session: URLSession,
-        directory: URL = Self.awardDirectory
+        directory: URL = Self.awardDirectory,
+        snapshot: RestaurantAwardSnapshot = .bundled,
+        now: Date = .now
     ) async -> [CityRestaurantAPIModels.WikidataRestaurantMatch]? {
         let file = directory.appending(path: "\(Self.awardFileName(for: city)).json", directoryHint: .notDirectory)
-        if let saved = Self.savedAwards(at: file) { return saved }
+        if let saved = Self.savedAwards(at: file, now: now) { return saved }
 
-        let query = Task { () -> [CityRestaurantAPIModels.WikidataRestaurantMatch]? in
+        let query = { Task { () -> [CityRestaurantAPIModels.WikidataRestaurantMatch]? in
             guard let fetched = await self.fetchAwards(for: city, session: session) else { return nil }
             Self.save(fetched, at: file)
             return fetched
+        } }
+        guard let shipped = snapshot.matches(for: city) else { return await query().value }
+        if now.timeIntervalSince(snapshot.generatedAt) >= Self.awardLifetime {
+            _ = query()
         }
-        return await query.value
+        return shipped
     }
 
     static let awardDirectory = URL.cachesDirectory.appending(path: "RestaurantAwards", directoryHint: .isDirectory)

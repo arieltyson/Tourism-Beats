@@ -19,6 +19,7 @@ In Paris, the restaurant guide spent 3 seconds waiting for its other sources, 6.
 
 1. **A saved guide is shown at once.** A guide past its lifetime but under a month old is shown straight away, and a fresh one is built in the background for the next visit. Only a guide older than a month, or none at all, is waited for. `GuideFreshness` holds this rule for both guides.
 2. **Time limits end on time.** `Task.value(within:)`, which sets every grace period in the guides, cancelled slow work at its deadline but then waited for that work to finish, and a translation only notices cancellation when it's done. Tokyo's 3-second limit on reading Wikipedia took 9.4 seconds. It now answers at the deadline and leaves the cancelled work to wind down on its own.
+3. **Awards ship with the app.** Wikidata took from half a second to 16 seconds to answer for a city, and Michelin publishes once a year, so `restaurant_awards.json` holds every city's starred, awarded and Wikipedia-described restaurants, 3,062 of them in 600 KB. A guide uses its own saved copy from Wikidata first, then the shipped one, and asks Wikidata only for a city the app doesn't cover. Once the shipped copy is two weeks old it is refreshed in the background. `Scripts/generate_restaurant_awards.sh` rebuilds it with the app's own Wikidata code in about six minutes, and should be run before each release.
 
 ## References
 
