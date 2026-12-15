@@ -120,20 +120,28 @@ extension CityActivityService {
         }
     }
 
+    /// One Apple Maps search for things to do in `city`, held to the city's
+    /// own area rather than the person's.
+    static func searchRequest(for city: CityModel, query: String) -> MKLocalSearch.Request {
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = query
+        request.region = MKCoordinateRegion(
+            center: city.coordinate,
+            latitudinalMeters: 14_000,
+            longitudinalMeters: 14_000
+        )
+        request.regionPriority = .required
+        request.resultTypes = .pointOfInterest
+        return request
+    }
+
     @MainActor
     static func singleMapKitSearch(
         for city: CityModel,
         query: String
     ) async -> [Models.MapKitActivityResult] {
         do {
-            let request = MKLocalSearch.Request()
-            request.naturalLanguageQuery = query
-            request.region = MKCoordinateRegion(
-                center: city.coordinate,
-                latitudinalMeters: 14_000,
-                longitudinalMeters: 14_000
-            )
-            request.resultTypes = .pointOfInterest
+            let request = Self.searchRequest(for: city, query: query)
 
             let response = try await MKLocalSearch(request: request).start()
             return response.mapItems.enumerated().compactMap { index, item in

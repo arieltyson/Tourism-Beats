@@ -19,6 +19,8 @@ struct TripStaySearchService: TripStaySearching {
                 latitudinalMeters: Self.searchSpan,
                 longitudinalMeters: Self.searchSpan
             )
+            // Keeps the stays at the destination rather than near the person.
+            request.regionPriority = .required
         } else {
             request.naturalLanguageQuery = "\(terms), \(area.placeName)"
         }

@@ -121,21 +121,33 @@ extension CityRestaurantService {
         }
     }
 
+    /// One Apple Maps search for restaurants in `city`, held to the city's
+    /// own area.
+    static func searchRequest(for city: CityModel, query: String) -> MKLocalSearch.Request {
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = query
+        request.region = MKCoordinateRegion(
+            center: city.coordinate,
+            latitudinalMeters: 10_000,
+            longitudinalMeters: 10_000
+        )
+        // Without this, Apple Maps favours places near the person over the
+        // city searched, so a city within about 100 km of them got their own
+        // neighbourhood's restaurants, which the distance check then dropped,
+        // leaving the guide empty.
+        request.regionPriority = .required
+        request.resultTypes = .pointOfInterest
+        request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.restaurant])
+        return request
+    }
+
     @MainActor
     static func singleMapKitSearch(
         for city: CityModel,
         query: String
     ) async -> [RestaurantModels.MapKitRestaurantResult] {
         do {
-            let request = MKLocalSearch.Request()
-            request.naturalLanguageQuery = query
-            request.region = MKCoordinateRegion(
-                center: city.coordinate,
-                latitudinalMeters: 10_000,
-                longitudinalMeters: 10_000
-            )
-            request.resultTypes = .pointOfInterest
-            request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.restaurant])
+            let request = Self.searchRequest(for: city, query: query)
 
             let search = MKLocalSearch(request: request)
             let response = try await search.start()
@@ -164,9 +176,20 @@ extension CityRestaurantService {
                 )
             }
         } catch {
+            // A throttled or failed search leaves the guide with less to rank,
+            // so it is recorded rather than passed over.
+            let nsError = error as NSError
+            self.mapKitLogger.error(
+                "Apple Maps search '\(query, privacy: .public)' failed for \(city.id, privacy: .public): \(nsError.domain, privacy: .public) \(nsError.code)"
+            )
             return []
         }
     }
+
+    static let mapKitLogger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "TourismBeats",
+        category: "CityRestaurantMapKit"
+    )
 
     /// MapKit treats the search region as a hint, so a sparse city can get
     /// results from elsewhere. This matches the widest OpenStreetMap search.
