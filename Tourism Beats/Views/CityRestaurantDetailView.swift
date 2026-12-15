@@ -13,7 +13,11 @@ struct CityRestaurantDetailView: View {
                 // Only what sets this place apart; a restaurant with nothing
                 // specific known shows neither card rather than filler.
                 if let summary = self.restaurant.summary {
-                    Self.RecommendationCard(summary: summary, guideURL: self.restaurant.guideURL)
+                    Self.RecommendationCard(
+                        summary: summary,
+                        wikipediaURL: self.restaurant.wikipediaURL,
+                        guideURL: self.restaurant.guideURL
+                    )
                 }
                 if let bestDish = self.restaurant.bestDish {
                     Self.BestDishCard(dish: bestDish)
@@ -76,6 +80,7 @@ extension CityRestaurantDetailView {
 
     private struct RecommendationCard: View {
         let summary: String
+        let wikipediaURL: URL?
         let guideURL: URL?
 
         var body: some View {
@@ -89,16 +94,24 @@ extension CityRestaurantDetailView {
                     .font(TypographyTokens.body)
                     .foregroundStyle(AppColors.label)
 
-                // The guide's words are shared under CC BY-SA, which asks
-                // for credit and a link back.
-                if let guideURL {
-                    Link("From Wikivoyage", destination: guideURL)
+                // Wikipedia's and Wikivoyage's words are shared under CC BY-SA,
+                // which asks for credit and a link back to each.
+                if let credit = self.credit {
+                    Text(credit)
                         .font(TypographyTokens.footnote)
                         .foregroundStyle(AppColors.secondaryLabel)
-                        .accessibilityHint("Opens the city's travel guide")
+                        .tint(AppColors.secondaryLabel)
                 }
             }
             .detailCard()
+        }
+
+        /// "From Wikipedia and Wikivoyage", each name a link to its page.
+        private var credit: AttributedString? {
+            let links = [("Wikipedia", self.wikipediaURL), ("Wikivoyage", self.guideURL)]
+                .compactMap { name, url in url.map { "[\(name)](\($0.absoluteString))" } }
+            guard !links.isEmpty else { return nil }
+            return try? AttributedString(markdown: "From " + links.joined(separator: " and "))
         }
     }
 

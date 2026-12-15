@@ -142,10 +142,10 @@ struct WikivoyageEatListingTests {
         let grill = try #require(ranked.first { $0.name == "Generic Grill" })
 
         #expect(bakery.summary == picked.guideDescription)
-        #expect(bakery.guideDescription == picked.guideDescription)
+        #expect(bakery.dishSourceText == picked.guideDescription)
         #expect(bakery.guideURL == picked.guideURL)
         #expect(grill.summary == nil)
-        #expect(grill.guideDescription == nil)
+        #expect(grill.dishSourceText == nil)
         #expect(grill.guideURL == nil)
     }
 

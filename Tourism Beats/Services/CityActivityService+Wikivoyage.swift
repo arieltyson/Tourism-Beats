@@ -95,6 +95,30 @@ extension CityActivityService {
         return response.query?.geosearch ?? []
     }
 
+    /// A big city's guide keeps most of its listings on district pages,
+    /// such as "Barcelona/Eixample", so they are read too.
+    func wikivoyageDistrictPages(of pageTitle: String, limit: Int = 12) async throws -> [String] {
+        var components = URLComponents(string: "https://en.wikivoyage.org/w/api.php")
+        components?.queryItems = [
+            URLQueryItem(name: "action", value: "query"),
+            URLQueryItem(name: "list", value: "allpages"),
+            URLQueryItem(name: "apprefix", value: pageTitle + "/"),
+            URLQueryItem(name: "apnamespace", value: "0"),
+            URLQueryItem(name: "apfilterredir", value: "nonredirects"),
+            URLQueryItem(name: "aplimit", value: String(limit)),
+            URLQueryItem(name: "format", value: "json"),
+            URLQueryItem(name: "formatversion", value: "2")
+        ]
+
+        guard let url = components?.url else {
+            throw Models.ServiceError.invalidRequest
+        }
+
+        let data = try await self.fetchData(from: url)
+        let response = try self.decoder.decode(Models.AllPagesResponse.self, from: data)
+        return response.query?.allpages.map(\.title) ?? []
+    }
+
     func wikivoyageTOCSections(
         for pageTitle: String
     ) async throws -> [Models.WikimediaTOCSection] {

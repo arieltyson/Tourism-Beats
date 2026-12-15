@@ -11,6 +11,19 @@ A restaurant with neither shows no card, rather than filler.
 
 A new Best Dish line sits between the recommendation and the links, and names the one dish the guide's editors single out. Where they single none out, the line isn't shown.
 
+## Second round, after review on a phone
+
+Three failures showed on the phone. The French Laundry was missing from Napa. Lasarte, Barcelona's three-star restaurant, said only that it was "recognised in the Michelin Guide". And one page recommended a restaurant for a waitress's Tuesday shift. The sources had been too thin and the filters too loose, so this round changed four things.
+
+- **Expert recognition adds restaurants, not only detail.** Wikidata records Michelin stars as a count on the award, which is now read. A starred restaurant Apple Maps' popularity ranking left out is added and looked up by name for its address. Starred restaurants rank first, three stars before two and one, because once a restaurant holds a star its crowd rating stops mattering to diners (Anderson and Magruder, 2012). FiveThirtyEight found the two broadly agree, with crowd ratings also rising with price. At most three of a city's first six are starred, so the list still shows where most visitors eat.
+- **Closed restaurants and lost stars are left out.** That covers any restaurant Wikidata marks dissolved or closed, any award with an end date, and any restaurant whose Wikipedia article says it "was a restaurant" or "closed in".
+- **Wikipedia comes first.** The opening of a restaurant's English Wikipedia article is written to be objective, which was 27% more usable than promotional text in Morkes and Nielsen's study. It is read for the restaurants that will be shown, and the full article is searched for a signature dish. The city's Wikivoyage district pages are now read as well as its main page, which for Barcelona adds 76 listings.
+- **Sentences must say why, and stay true.** The writer picks the sentences that name an award, a ranking, a chef or what the place is known for. It leaves out sentences that only repeat the name, city and country, that name a member of staff rather than a chef, owner or founder, or that depend on a day of the week, a price or opening hours. Pronunciation guides and brackets are removed.
+
+On the iPhone, through the real pipeline, 63 of the top six restaurants in 15 cities (90 in all) had a recommendation. In an earlier probe of five cities, the first version wrote one for about one in five. Cities whose restaurants aren't covered by Wikipedia, Wikidata or Wikivoyage, such as Tokyo's and Sanaa's top six, still have none, and best dishes stayed rare at 2 of 90. Free sources name a signature dish for very few restaurants. Even The French Laundry's Wikipedia article doesn't mention "Oysters and Pearls".
+
+Apple Maps was also returning the person's own neighbourhood for cities within about 100 km of them, because a search region is only a hint, so Victoria showed no restaurants for someone near Vancouver. Every city search now sets `regionPriority` to `.required`.
+
 ## How the best dish is found, and why this way
 
 Studies that rank a restaurant's dishes from reviews count how often each dish is mentioned. Gu and Yoo (2011) reported 0.90 accuracy for picking popular menu items that way, and Chao and others found that the most mentioned dish isn't always the one people recommend. The app has no review data and no paid service, so it relies on what is free and explicit, which is an editor writing that a restaurant is "famous for", "known for" or "specialising in" a dish, or telling the reader to "try" one.
@@ -44,4 +57,6 @@ The real pipeline ran on the iPhone 15 Pro Max for thirteen cities. The Merchant
 
 - Gu, J. and Yoo, S. (2011). "Mining popular menu items of a restaurant from web reviews". Springer.
 - Chao, J. and others. "Dish Discovery via Word Embeddings on Restaurant Reviews".
-- Morkes, J. and Nielsen, J. (1997). "Concise, SCANNABLE, and Objective: How to Write for the Web". Concise text measured 58% more usable than a promotional version.
+- Morkes, J. and Nielsen, J. (1997). "Concise, SCANNABLE, and Objective: How to Write for the Web". Concise text measured 58% more usable than a promotional version, and objective text 27%.
+- Anderson, M. and Magruder, J. (2012). "Learning from the Crowd: Regression Discontinuity Estimates of the Effects of an Online Review Database". The Economic Journal.
+- Silver, N. (2015). "Yelp and Michelin Have The Same Taste In New York Restaurants". FiveThirtyEight.

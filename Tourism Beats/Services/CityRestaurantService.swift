@@ -9,7 +9,7 @@ typealias RestaurantModels = CityRestaurantAPIModels
 
 actor CityRestaurantService: CityRestaurantProviding {
     static let shared = CityRestaurantService()
-    private static let cacheVersion = "v11"
+    private static let cacheVersion = "v12"
     /// The City tab shows the top six, but trip planning needs enough distinct
     /// restaurants to suggest a different meal for each day of a longer trip.
     private static let rankedRestaurantLimit = 18
@@ -220,6 +220,12 @@ extension CityRestaurantService {
                 candidates,
                 with: wikidataMatches
             )
+            for missing in CityRestaurantWikidataService.starredRestaurantsMissing(
+                from: wikidataMatches,
+                in: candidates
+            ) {
+                await candidates.append(Self.candidate(forStarred: missing))
+            }
         }
 
         candidates = CityRestaurantWikivoyageService.markRecommendations(
@@ -234,12 +240,39 @@ extension CityRestaurantService {
             candidates = Self.applyChainSignatures(chainSignatures, to: candidates)
         }
 
+        candidates = await self.withArticles(for: candidates, in: city)
         let restaurants = CityRestaurantRanking.topRestaurants(
             from: candidates,
             for: city,
             limit: Self.rankedRestaurantLimit
         )
         return (restaurants, isPartial)
+    }
+
+    /// The candidates with Wikipedia articles read for the restaurants that
+    /// will be shown, in their order, and without any an article says has
+    /// closed. Articles don't change a restaurant's score, so a first ranking
+    /// says which to read.
+    private func withArticles(
+        for candidates: [CityRestaurantCandidate],
+        in city: CityModel
+    ) async -> [CityRestaurantCandidate] {
+        let shownFirst = CityRestaurantRanking.topRestaurants(
+            from: candidates,
+            for: city,
+            limit: Self.rankedRestaurantLimit
+        )
+        .compactMap { restaurant in candidates.first { $0.id == restaurant.id } }
+        guard shownFirst.contains(where: { $0.wikipediaTitle != nil }) else { return candidates }
+
+        let session = self.session
+        let reading = Task { await RestaurantWikipediaService.enrich(shownFirst, session: session) }
+        guard let read = await reading.value(within: Self.enrichmentGrace) else { return candidates }
+
+        let readByID = Dictionary(read.map { ($0.id, $0) }) { first, _ in first }
+        return candidates
+            .map { readByID[$0.id] ?? $0 }
+            .filter { !$0.isClosed }
     }
 
     private func overpassCandidatesIfAvailable(

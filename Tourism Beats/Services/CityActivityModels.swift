@@ -84,6 +84,19 @@ enum CityActivityAPIModels {
 
     // MARK: Wikipedia
 
+    /// A list of a guide's district pages, such as "Barcelona/Eixample".
+    struct AllPagesResponse: Decodable {
+        struct Query: Decodable {
+            let allpages: [Page]
+        }
+
+        struct Page: Decodable {
+            let title: String
+        }
+
+        let query: Query?
+    }
+
     struct GeoSearchResponse: Decodable {
         let query: GeoSearchQuery?
     }

@@ -47,13 +47,15 @@ struct CityRestaurant: Identifiable, Hashable, Codable, Sendable {
     /// Apple Maps' identifier for the place, when it came from Apple Maps.
     /// Optional so guides cached before it existed still decode.
     var mapItemIdentifier: String?
-    /// The dish the city's travel guide singles out; see `SignatureDishFinder`.
+    /// The dish its sources single out; see `SignatureDishFinder`.
     var bestDish: String?
-    /// What the guide's editors wrote, kept so the best dish can be found
-    /// after the guide first shows.
-    var guideDescription: String?
+    /// What the travel guide and Wikipedia say that could name a dish, kept
+    /// so the best dish can be found after the guide first shows.
+    var dishSourceText: String?
     /// The travel guide page the recommendation quotes, credited beneath it.
     var guideURL: URL?
+    /// The Wikipedia article the recommendation quotes, credited beneath it.
+    var wikipediaURL: URL?
 
     var displayCuisine: String {
         self.cuisine ?? "Restaurant"

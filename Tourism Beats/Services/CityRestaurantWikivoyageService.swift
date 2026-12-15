@@ -16,11 +16,28 @@ enum CityRestaurantWikivoyageService {
         for city: CityModel,
         guideService: CityActivityService = .shared
     ) async -> [WikivoyageEatListing] {
-        do {
-            guard let pageTitle = try await guideService.wikivoyageGuidePageTitle(for: city) else {
-                return []
-            }
+        guard let pageTitle = try? await guideService.wikivoyageGuidePageTitle(for: city) else { return [] }
+        let districts = await (try? guideService.wikivoyageDistrictPages(of: pageTitle)) ?? []
 
+        return await withTaskGroup(of: [WikivoyageEatListing].self) { group in
+            for page in [pageTitle] + districts {
+                group.addTask { await self.eatListings(onPage: page, guideService: guideService) }
+            }
+            var listings: [WikivoyageEatListing] = []
+            for await found in group {
+                listings += found
+            }
+            return listings
+        }
+    }
+
+    /// The listings in one guide page's Eat section, which includes its
+    /// Budget, Mid-range and Splurge parts.
+    private static func eatListings(
+        onPage pageTitle: String,
+        guideService: CityActivityService
+    ) async -> [WikivoyageEatListing] {
+        do {
             let sections = try await guideService.wikivoyageTOCSections(for: pageTitle)
             guard let eatSection = sections.first(where: {
                 $0.tocLevel == 1 && $0.line.localizedCaseInsensitiveCompare("Eat") == .orderedSame
@@ -28,7 +45,6 @@ enum CityRestaurantWikivoyageService {
                 return []
             }
 
-            // A top-level section includes its Budget, Mid-range, and Splurge parts.
             let wikitext = try await guideService.wikivoyageSectionWikitext(
                 for: pageTitle,
                 sectionIndex: eatSection.index

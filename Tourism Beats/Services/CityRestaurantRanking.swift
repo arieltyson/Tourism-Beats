@@ -40,6 +40,13 @@ struct CityRestaurantCandidate: Sendable, Hashable {
     var isMichelinRecognized: Bool = false
     var awardNames: [String] = []
     var michelinStars: Int?
+    /// The restaurant's English Wikipedia article, and what it says.
+    var wikipediaTitle: String?
+    var wikipediaLead: String?
+    var wikipediaDishSentences: String?
+    var wikipediaURL: URL?
+    /// The restaurant's article says it has closed.
+    var isClosed = false
 
     /// Recommended in the city's Wikivoyage guide by its editors.
     var isGuideRecommended: Bool = false
@@ -147,6 +154,12 @@ enum CityRestaurantRanking {
         static let appleMapsConsensus: Double = 100
         static let michelin: Double = 40
         static let otherAward: Double = 20
+        /// Each Michelin star. One star outranks any popularity alone, and
+        /// three outrank two. Once a restaurant holds a star its crowd rating
+        /// stops mattering to diners (Anderson and Magruder, 2012), and a
+        /// list of a city's top restaurants that leaves out its three-star
+        /// one isn't trusted.
+        static let michelinStar: Double = 110
         static let notable: Double = 10
         /// Editors' picks are curated but less selective than awards.
         static let guideRecommended: Double = 25
@@ -270,7 +283,9 @@ enum CityRestaurantRanking {
     ) -> Double {
         var score = Weight.appleMapsConsensus * self.appleMapsConsensus(for: candidate)
 
-        if candidate.isMichelinRecognized {
+        if let stars = candidate.michelinStars, stars > 0 {
+            score += Weight.michelinStar * Double(min(stars, 3))
+        } else if candidate.isMichelinRecognized {
             score += Weight.michelin
         } else if candidate.wikidataAwardCount > 0 {
             score += Weight.otherAward
@@ -399,7 +414,34 @@ enum CityRestaurantRanking {
             }
         }
 
-        return selected.map(self.mapToRestaurant)
+        return self.balancingExpertPicks(selected).map { self.mapToRestaurant($0, in: city) }
+    }
+
+    /// How many of the first page of restaurants may be Michelin-starred.
+    /// Stars mark the best cooking, but a list of only tasting menus leaves
+    /// out where most visitors will eat, so they share the first page with
+    /// the places Apple Maps' many reviewers rate highest.
+    static let firstPage = 6
+    static let maximumStarredOnFirstPage = 3
+
+    /// The selection with at most three starred restaurants among the first
+    /// six; any more follow straight after.
+    static func balancingExpertPicks(_ selected: [ScoredCandidate]) -> [ScoredCandidate] {
+        let isStarred = { (scored: ScoredCandidate) in (scored.candidate.michelinStars ?? 0) > 0 }
+        var starred = selected.filter(isStarred)
+        var others = selected.filter { !isStarred($0) }
+        var firstPage: [ScoredCandidate] = []
+        while firstPage.count < Self.firstPage, !starred.isEmpty || !others.isEmpty {
+            let starredOnPage = firstPage.filter(isStarred).count
+            if starredOnPage < Self.maximumStarredOnFirstPage, !starred.isEmpty {
+                firstPage.append(starred.removeFirst())
+            } else if !others.isEmpty {
+                firstPage.append(others.removeFirst())
+            } else {
+                firstPage.append(starred.removeFirst())
+            }
+        }
+        return firstPage + starred + others
     }
 
     private static func selectionScore(
@@ -416,38 +458,45 @@ enum CityRestaurantRanking {
         )
     }
 
-    private static func mapToRestaurant(_ scoredCandidate: ScoredCandidate) -> CityRestaurant {
+    private static func mapToRestaurant(_ scoredCandidate: ScoredCandidate, in city: CityModel) -> CityRestaurant {
+        let candidate = scoredCandidate.candidate
         let highlights = Array(scoredCandidate.topSignals.prefix(3)).map(\.badgeText)
+        let recommendation = RestaurantRecommendationWriter.recommendation(for: .init(
+            name: candidate.name,
+            city: city.name,
+            country: [city.administrativeArea, city.country.name].compactMap(\.self).joined(separator: " "),
+            cuisine: candidate.cuisine,
+            wikipediaLead: candidate.wikipediaLead,
+            guideDescription: candidate.guideDescription,
+            michelinStars: candidate.michelinStars,
+            awards: candidate.awardNames
+        ))
+        let dishSources = [candidate.guideDescription, candidate.wikipediaDishSentences].compactMap(\.self)
 
         return CityRestaurant(
-            id: scoredCandidate.candidate.id,
-            name: scoredCandidate.candidate.name,
-            cuisine: scoredCandidate.candidate.cuisine,
-            summary: RestaurantRecommendationWriter.recommendation(
-                guideDescription: scoredCandidate.candidate.guideDescription,
-                michelinStars: scoredCandidate.candidate.michelinStars,
-                awards: scoredCandidate.candidate.awardNames
-            ),
-            address: scoredCandidate.candidate.address,
-            hours: scoredCandidate.candidate.hours,
-            phoneNumber: scoredCandidate.candidate.phoneNumber,
-            websiteURL: scoredCandidate.candidate.websiteURL,
-            sourceURL: scoredCandidate.candidate.sourceURL,
-            sourceName: scoredCandidate.candidate.sourceName,
-            latitude: scoredCandidate.candidate.latitude,
-            longitude: scoredCandidate.candidate.longitude,
-            wheelchairAccessibility: scoredCandidate.candidate.wheelchairAccessibility,
-            offersVegetarianOptions: scoredCandidate.candidate.offersVegetarianOptions,
-            offersVeganOptions: scoredCandidate.candidate.offersVeganOptions,
-            hasOutdoorSeating: scoredCandidate.candidate.hasOutdoorSeating,
-            acceptsReservations: scoredCandidate.candidate.acceptsReservations,
+            id: candidate.id,
+            name: candidate.name,
+            cuisine: candidate.cuisine,
+            summary: recommendation?.text,
+            address: candidate.address,
+            hours: candidate.hours,
+            phoneNumber: candidate.phoneNumber,
+            websiteURL: candidate.websiteURL,
+            sourceURL: candidate.sourceURL,
+            sourceName: candidate.sourceName,
+            latitude: candidate.latitude,
+            longitude: candidate.longitude,
+            wheelchairAccessibility: candidate.wheelchairAccessibility,
+            offersVegetarianOptions: candidate.offersVegetarianOptions,
+            offersVeganOptions: candidate.offersVeganOptions,
+            hasOutdoorSeating: candidate.hasOutdoorSeating,
+            acceptsReservations: candidate.acceptsReservations,
             rankingScore: Int(scoredCandidate.baseScore.rounded()),
             rankingHighlights: highlights,
-            mapItemIdentifier: scoredCandidate.candidate.mapItemIdentifier,
-            guideDescription: scoredCandidate.candidate.guideDescription,
-            guideURL: RestaurantRecommendationWriter.guideSentences(
-                from: scoredCandidate.candidate.guideDescription
-            ).isEmpty ? nil : scoredCandidate.candidate.guideURL
+            mapItemIdentifier: candidate.mapItemIdentifier,
+            dishSourceText: dishSources.isEmpty ? nil : dishSources.joined(separator: " "),
+            guideURL: recommendation?.quotesGuide == true ? candidate.guideURL : nil,
+            wikipediaURL: recommendation?.quotesWikipedia == true ? candidate.wikipediaURL : nil
         )
     }
 

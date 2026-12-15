@@ -51,8 +51,10 @@ every route map.
 
 ## Restaurant descriptions (shown in the app, not bundled)
 
-A restaurant page quotes up to two sentences that Wikivoyage's editors wrote
-about the restaurant, and may name the dish they single out. Wikivoyage text
-is available under the Creative Commons Attribution-ShareAlike 4.0 licence,
+A restaurant page quotes a few sentences from its English Wikipedia article
+and from what Wikivoyage's editors wrote about it, and may name the dish
+either singles out. Wikipedia and Wikivoyage text is available under the
+Creative Commons Attribution-ShareAlike 4.0 licence,
 <https://creativecommons.org/licenses/by-sa/4.0/>, and each quote links back
-to the guide it came from.
+to the page it came from. Michelin stars and awards come from Wikidata, whose
+data is in the public domain under CC0.

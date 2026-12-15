@@ -191,6 +191,54 @@ extension CityRestaurantService {
         category: "CityRestaurantMapKit"
     )
 
+    /// A candidate for a starred restaurant Apple Maps' ranking left out,
+    /// with its address, phone and website looked up by name where Apple Maps
+    /// knows it, and from Wikidata alone where it doesn't.
+    @MainActor
+    static func candidate(forStarred match: RestaurantModels.WikidataRestaurantMatch) async -> CityRestaurantCandidate {
+        let location = CLLocation(latitude: match.latitude, longitude: match.longitude)
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = match.name
+        request.region = MKCoordinateRegion(
+            center: location.coordinate,
+            latitudinalMeters: 1_000,
+            longitudinalMeters: 1_000
+        )
+        request.regionPriority = .required
+        request.resultTypes = .pointOfInterest
+        let item = try? await MKLocalSearch(request: request).start().mapItems
+            .first { $0.location.distance(from: location) < 300 }
+
+        var candidate = CityRestaurantCandidate(
+            id: "wikidata-\(self.coordinateKey(latitude: match.latitude, longitude: match.longitude))",
+            name: item?.name ?? match.name,
+            cuisine: nil,
+            address: MapKitAddressFormatter.displayAddress(item?.address?.shortAddress ?? item?.address?.fullAddress),
+            hours: nil,
+            phoneNumber: item?.phoneNumber,
+            websiteURL: item?.url,
+            sourceURL: nil,
+            sourceName: item == nil ? "Wikidata" : "Apple Maps",
+            latitude: match.latitude,
+            longitude: match.longitude,
+            wheelchairAccessibility: .unknown,
+            offersVegetarianOptions: false,
+            offersVeganOptions: false,
+            hasOutdoorSeating: false,
+            acceptsReservations: false,
+            isNotable: true,
+            brand: nil,
+            popularityRank: nil
+        )
+        candidate.wikidataAwardCount = match.awardCount
+        candidate.isMichelinRecognized = match.isMichelinRecognized
+        candidate.awardNames = match.awardNames
+        candidate.michelinStars = match.michelinStars
+        candidate.wikipediaTitle = match.wikipediaTitle
+        candidate.mapItemIdentifier = item?.identifier?.rawValue
+        return candidate
+    }
+
     /// MapKit treats the search region as a hint, so a sparse city can get
     /// results from elsewhere. This matches the widest OpenStreetMap search.
     static let maximumMapKitDistanceFromCityCenter: CLLocationDistance = 15_000

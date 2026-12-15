@@ -65,46 +65,58 @@ enum CityRestaurantWikidataService {
         with wikidataMatches: [CityRestaurantAPIModels.WikidataRestaurantMatch]
     ) -> [CityRestaurantCandidate] {
         candidates.map { candidate in
-            guard let candidateLat = candidate.latitude,
-                  let candidateLon = candidate.longitude
-            else {
+            guard let match = wikidataMatches.first(where: { self.match($0, isSamePlaceAs: candidate) }) else {
                 return candidate
             }
-
-            let normalizedName = candidate.name.folding(
-                options: [.caseInsensitive, .diacriticInsensitive],
-                locale: .current
-            )
-
-            let match = wikidataMatches.first { wikiMatch in
-                let normalizedWikiName = wikiMatch.name.folding(
-                    options: [.caseInsensitive, .diacriticInsensitive],
-                    locale: .current
-                )
-
-                let nameMatches = normalizedName == normalizedWikiName
-                    || normalizedName.localizedStandardContains(normalizedWikiName)
-                    || normalizedWikiName.localizedStandardContains(normalizedName)
-
-                guard nameMatches else { return false }
-
-                let distance = CLLocation(latitude: candidateLat, longitude: candidateLon)
-                    .distance(from: CLLocation(
-                        latitude: wikiMatch.latitude,
-                        longitude: wikiMatch.longitude
-                    ))
-                return distance < 500
-            }
-
-            guard let match else { return candidate }
 
             var enriched = candidate
             enriched.wikidataAwardCount = match.awardCount
             enriched.isMichelinRecognized = match.isMichelinRecognized
             enriched.awardNames = match.awardNames
             enriched.michelinStars = match.michelinStars
+            enriched.wikipediaTitle = match.wikipediaTitle
             return enriched
         }
+    }
+
+    /// Michelin-starred restaurants near the city that Apple Maps' searches
+    /// didn't return. Apple Maps ranks by popularity, which can leave out a
+    /// celebrated restaurant such as The French Laundry, so expert
+    /// recognition adds the restaurant rather than only enriching one found.
+    static func starredRestaurantsMissing(
+        from wikidataMatches: [CityRestaurantAPIModels.WikidataRestaurantMatch],
+        in candidates: [CityRestaurantCandidate]
+    ) -> [CityRestaurantAPIModels.WikidataRestaurantMatch] {
+        wikidataMatches.filter { match in
+            (match.michelinStars ?? 0) > 0 && !candidates.contains { self.match(match, isSamePlaceAs: $0) }
+        }
+    }
+
+    /// The same name, or one containing the other, within 500 m.
+    static func match(
+        _ wikiMatch: CityRestaurantAPIModels.WikidataRestaurantMatch,
+        isSamePlaceAs candidate: CityRestaurantCandidate
+    ) -> Bool {
+        guard let latitude = candidate.latitude, let longitude = candidate.longitude else { return false }
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        let name = candidate.name.folding(options: options, locale: .current)
+        let wikiName = wikiMatch.name.folding(options: options, locale: .current)
+        guard name == wikiName || name.localizedStandardContains(wikiName) || wikiName.localizedStandardContains(name)
+        else { return false }
+        return CLLocation(latitude: latitude, longitude: longitude)
+            .distance(from: CLLocation(latitude: wikiMatch.latitude, longitude: wikiMatch.longitude)) < 500
+    }
+
+    /// "AOC (restaurant)" is Wikidata's way to tell apart two things called
+    /// AOC; the restaurant is just AOC.
+    static func withoutDisambiguation(_ name: String) -> String {
+        name.replacingOccurrences(of: #"\s*\([^)]*\)$"#, with: "", options: .regularExpression)
+    }
+
+    /// The article's title from its URL, such as "The French Laundry".
+    static func articleTitle(from url: String) -> String? {
+        guard let last = URL(string: url)?.lastPathComponent, !last.isEmpty else { return nil }
+        return last.replacingOccurrences(of: "_", with: " ").removingPercentEncoding
     }
 }
 
@@ -119,14 +131,17 @@ extension CityRestaurantWikidataService {
         // label service inside a GROUP BY overflowed the endpoint's stack, so
         // every request failed. Awarded restaurants sort first so the limit
         // keeps them in dense cities.
+        // Michelin records each star count as a qualifier (P1114) on the
+        // "Michelin star" award, so the count is read from there.
         """
-        SELECT ?restaurantLabel ?lat ?lon ?awardLabel ?michelinStars WHERE {
+        SELECT ?restaurantLabel ?lat ?lon ?awardLabel ?michelinStars ?article WHERE {
           {
             SELECT ?restaurant
                    (SAMPLE(?latitude) AS ?lat)
                    (SAMPLE(?longitude) AS ?lon)
                    (GROUP_CONCAT(DISTINCT ?awardName; SEPARATOR="|") AS ?awardLabel)
-                   (SAMPLE(?stars) AS ?michelinStars)
+                   (MAX(?stars) AS ?michelinStars)
+                   (SAMPLE(?enArticle) AS ?article)
                    (COUNT(DISTINCT ?award) AS ?awardCount)
             WHERE {
               SERVICE wikibase:around {
@@ -135,20 +150,29 @@ extension CityRestaurantWikidataService {
                 bd:serviceParam wikibase:radius "15" .
               }
               ?restaurant wdt:P31/wdt:P279* wd:Q11707 .
+              FILTER NOT EXISTS { ?restaurant wdt:P576 ?dissolved . }
+              FILTER NOT EXISTS { ?restaurant wdt:P3999 ?closed . }
               BIND(geof:latitude(?location) AS ?latitude)
               BIND(geof:longitude(?location) AS ?longitude)
               OPTIONAL {
-                ?restaurant wdt:P166 ?award .
+                ?restaurant p:P166 ?statement .
+                ?statement ps:P166 ?award .
                 ?award rdfs:label ?awardName .
                 FILTER(LANG(?awardName) = "en")
+                # An award with an end date was lost or ended.
+                FILTER NOT EXISTS { ?statement pq:P582 ?ended . }
+                OPTIONAL { ?statement pq:P1114 ?stars . }
               }
-              OPTIONAL { ?restaurant wdt:P1132 ?stars . }
+              OPTIONAL {
+                ?enArticle schema:about ?restaurant ;
+                           schema:isPartOf <https://en.wikipedia.org/> .
+              }
             }
             GROUP BY ?restaurant
-            ORDER BY DESC(?awardCount) DESC(BOUND(?michelinStars))
-            LIMIT 50
+            ORDER BY DESC(?michelinStars) DESC(?awardCount)
+            LIMIT 60
           }
-          SERVICE wikibase:label { bd:serviceParam wikibase:language "en,fr,de,es,ja,zh" . }
+          SERVICE wikibase:label { bd:serviceParam wikibase:language "en,fr,de,es,it,ja,zh" . }
         }
         """
     }
@@ -179,13 +203,18 @@ extension CityRestaurantWikidataService {
                 }
 
             return CityRestaurantAPIModels.WikidataRestaurantMatch(
-                name: name,
+                name: Self.withoutDisambiguation(name),
                 latitude: latitude,
                 longitude: longitude,
                 awardCount: awards.count,
                 isMichelinRecognized: hasMichelin,
                 awardNames: awards,
-                michelinStars: binding.michelinStars.flatMap { Int($0.value) }
+                michelinStars: binding.michelinStars.flatMap { Double($0.value) }.map { Int($0) }
+                    ??
+                    (awards
+                        .contains { $0.localizedCaseInsensitiveCompare("Michelin star") == .orderedSame } ? 1 : nil
+                    ),
+                wikipediaTitle: binding.article.flatMap { Self.articleTitle(from: $0.value) }
             )
         }
     }
