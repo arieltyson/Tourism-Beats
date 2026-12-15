@@ -64,7 +64,7 @@ Tourism Beats is a SwiftUI travel guide and trip planner for iPhone covering 545
 
 The UI tests in `Tourism BeatsUITests` aren't part of the checks, because suites such as `CityPagerUITests` take 5 to 20 minutes and sometimes hang on this Mac, and the owner checks touch and scrolling on a phone. Run a single UI test case only when asked.
 
-The build needs four files and folders that Git ignores, which the harness copies into its checked copy. They are `Tourism Beats/Security/Secrets.swift` and the app icon, Apple Music logo and Spotify logo sets in `Tourism Beats/Resources/Assets.xcassets`. If the simulator is missing, create it with `xcrun simctl create "Tourism Beats Check" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro <iOS runtime>`. The repository is public and has no GitHub workflows, so these local checks are the only ones.
+The build needs four files and folders that Git ignores, which the harness copies into its checked copy. They are `Tourism Beats/Security/Secrets.swift` and the app icon, Apple Music logo and Spotify logo sets in `Tourism Beats/Resources/Assets.xcassets`. If the simulator is missing, create it with `xcrun simctl create "Tourism Beats Check" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro <iOS runtime>`. If macOS keeps reporting that PosterBoard quit unexpectedly while tests run, the simulator's saved wallpaper data is corrupt, so shut it down and erase it with `xcrun simctl erase "Tourism Beats Check"`, which loses nothing because each run reinstalls the app. The repository is public and has no GitHub workflows, so these local checks are the only ones.
 
 ## Conventions
 
