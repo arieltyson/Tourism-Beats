@@ -55,6 +55,7 @@ A restaurant page quotes a few sentences from its English Wikipedia article
 and from what Wikivoyage's editors wrote about it, and may name the dish
 either singles out. Wikipedia and Wikivoyage text is available under the
 Creative Commons Attribution-ShareAlike 4.0 licence,
-<https://creativecommons.org/licenses/by-sa/4.0/>, and each quote links back
-to the page it came from. Michelin stars and awards come from Wikidata, whose
-data is in the public domain under CC0.
+<https://creativecommons.org/licenses/by-sa/4.0/>. Both, with the licence,
+are credited under Acknowledgements on the app's page in the iOS Settings app
+(`Tourism Beats/Settings.bundle`). Michelin stars and awards come from
+Wikidata, whose data is in the public domain under CC0.
