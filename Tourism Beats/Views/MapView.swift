@@ -6,7 +6,7 @@ import SwiftUI
 struct MapView: UIViewControllerRepresentable {
     @Binding var selectedCity: CityModel?
     @Binding var showAlert: Bool
-    @Binding var region: MKCoordinateRegion
+    @Binding var camera: MapCamera
     @Binding var lastRegion: MKCoordinateRegion?
     let cities: [CityModel]
     /// Height of controls floating over the bottom of the map. It extends
@@ -20,7 +20,7 @@ struct MapView: UIViewControllerRepresentable {
     init(
         selectedCity: Binding<CityModel?>,
         showAlert: Binding<Bool>,
-        region: Binding<MKCoordinateRegion>,
+        camera: Binding<MapCamera>,
         lastRegion: Binding<MKCoordinateRegion?>,
         cities: [CityModel],
         bottomOverlayHeight: CGFloat = 0,
@@ -28,7 +28,7 @@ struct MapView: UIViewControllerRepresentable {
     ) {
         _selectedCity = selectedCity
         _showAlert = showAlert
-        _region = region
+        _camera = camera
         _lastRegion = lastRegion
         self.cities = cities
         self.bottomOverlayHeight = bottomOverlayHeight
@@ -44,7 +44,7 @@ struct MapView: UIViewControllerRepresentable {
         mapView.delegate = context.coordinator
         mapView.preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .muted)
         mapView.overrideUserInterfaceStyle = .dark
-        mapView.setRegion(self.region, animated: false)
+        mapView.setRegion(self.camera.region, animated: false)
         mapView.accessibilityLabel = "Map of destinations"
         mapView.accessibilityHint = "Select a city pin to open destination details"
         mapView.register(
@@ -73,8 +73,8 @@ struct MapView: UIViewControllerRepresentable {
 
         let uiView = controller.mapView
 
-        if !uiView.region.isApproximatelyEqual(to: self.region) {
-            uiView.setRegion(self.region, animated: true)
+        if !uiView.region.isApproximatelyEqual(to: self.camera.region) {
+            uiView.setRegion(self.camera.region, animated: self.camera.animated)
         }
 
         if self.selectedCity == nil, !self.showAlert,
@@ -123,7 +123,7 @@ struct MapView: UIViewControllerRepresentable {
             if let cluster = annotation as? MKClusterAnnotation {
                 // A group opens out into its cities rather than being chosen.
                 mapView.deselectAnnotation(cluster, animated: false)
-                mapView.showAnnotations(cluster.memberAnnotations, animated: true)
+                mapView.showAnnotations(cluster.memberAnnotations, animated: !UIAccessibility.isReduceMotionEnabled)
                 return
             }
             guard
@@ -131,10 +131,11 @@ struct MapView: UIViewControllerRepresentable {
                 let city = parent.cityByName[name]
             else { return }
 
-            self.parent.lastRegion = self.parent.region
-            self.parent.region = MKCoordinateRegion(
-                center: city.coordinate,
-                span: .init(latitudeDelta: 2, longitudeDelta: 2)
+            self.parent.lastRegion = mapView.region
+            self.parent.camera = .tappingPin(
+                at: city.coordinate,
+                from: mapView.region,
+                reduceMotion: UIAccessibility.isReduceMotionEnabled
             )
             self.parent.selectedCity = city
             self.parent.showAlert = true
@@ -145,7 +146,7 @@ struct MapView: UIViewControllerRepresentable {
                 guard self.parent.lastRegion == nil else { return }
                 guard !self.parent.showAlert else { return }
                 await Task.yield()
-                self.parent.region = mapView.region
+                self.parent.camera = MapCamera(region: mapView.region, animated: false)
             }
         }
     }

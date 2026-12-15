@@ -16,13 +16,10 @@ struct WorldView: View {
 
     @State private var selectedCity: CityModel?
     @State private var showAlert = false
-    @State private var region = MKCoordinateRegion(
-        center: CLLocationCoordinate2D(latitude: 20, longitude: 0),
-        span: MKCoordinateSpan(latitudeDelta: 140, longitudeDelta: 180)
-    )
+    @State private var camera = MapCamera.world
     @State private var lastRegion: MKCoordinateRegion?
     @State private var alertTimeoutTask: Task<Void, Never>?
-    @State private var lastVisitedCoordinate: CLLocationCoordinate2D?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: Search state
 
@@ -45,7 +42,7 @@ struct WorldView: View {
             MapView(
                 selectedCity: self.$selectedCity,
                 showAlert: self.$showAlert,
-                region: self.$region,
+                camera: self.$camera,
                 lastRegion: self.$lastRegion,
                 cities: self.cities,
                 bottomOverlayHeight: self.searchFieldHeight,
@@ -95,7 +92,9 @@ struct WorldView: View {
             }
         }
         .onAppear {
-            self.zoomOutOnReturn()
+            // The map comes back where it was left, already drawn, rather
+            // than flying out from the city, which made it fetch and draw
+            // tiles for every zoom level on the way.
             self.resetState()
         }
         .onDisappear {
@@ -110,13 +109,14 @@ struct WorldView: View {
         ) {
             Button("Yes") {
                 if let city = self.selectedCity {
-                    self.lastVisitedCoordinate = city.coordinate
                     self.onCitySelected(city)
                 }
                 self.clearSelectionState()
             }
             Button("Cancel", role: .cancel) {
-                self.region = self.lastRegion ?? self.region
+                if let lastRegion = self.lastRegion {
+                    self.camera = .returning(to: lastRegion, reduceMotion: self.reduceMotion)
+                }
                 self.clearSelectionState()
             }
         } message: {
@@ -139,24 +139,13 @@ struct WorldView: View {
     // MARK: - Navigation
 
     private func navigateToCity(_ city: CityModel) {
-        self.lastVisitedCoordinate = city.coordinate
-        self.region = MKCoordinateRegion(
-            center: city.coordinate,
-            span: MKCoordinateSpan(latitudeDelta: 2, longitudeDelta: 2)
-        )
+        // The map stays where the person left it, so coming back costs
+        // nothing to draw.
         self.selectedCity = city
         self.onCitySelected(city)
     }
 
     // MARK: - State Management
-
-    private func zoomOutOnReturn() {
-        guard let coordinate = self.lastVisitedCoordinate else { return }
-        self.region = MKCoordinateRegion(
-            center: coordinate,
-            span: MKCoordinateSpan(latitudeDelta: 40, longitudeDelta: 40)
-        )
-    }
 
     private func resetState() {
         self.selectedCity = nil

@@ -24,3 +24,5 @@ Swiping through the five city pages was mostly smooth, with only scattered singl
 - The night texture is 4096 by 2048 and decodes off the main thread.
 - City pins share one reusable marker that clusters, and a cluster zooms in when tapped.
 - The search index is built on the first typed query.
+
+The Explore map's grey squares on returning from a city were measured separately in [map-camera-2026-12.md](map-camera-2026-12.md).
