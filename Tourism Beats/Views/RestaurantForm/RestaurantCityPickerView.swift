@@ -62,6 +62,9 @@ struct RestaurantCityPickerView: View {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Search or enter a city"
         )
+        // The title stays while searching, so the list never slides under it
+        // and back, which made it jump when search was cancelled.
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .searchFocused(self.$isSearchFocused)
         .onAppear {
             self.isSearchFocused = true

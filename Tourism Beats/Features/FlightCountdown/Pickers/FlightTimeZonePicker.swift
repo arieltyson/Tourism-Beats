@@ -33,6 +33,9 @@ struct FlightTimeZonePicker: View {
             }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "City, zone, or GMT offset")
+        // The title stays while searching, so the list never slides under it
+        // and back, which made it jump when search was cancelled.
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Time Zone")
         .navigationBarTitleDisplayMode(.inline)

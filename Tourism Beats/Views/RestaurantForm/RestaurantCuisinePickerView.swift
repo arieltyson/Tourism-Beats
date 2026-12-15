@@ -45,6 +45,9 @@ struct RestaurantCuisinePickerView: View {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Search cuisines"
         )
+        // The title stays while searching, so the list never slides under it
+        // and back, which made it jump when search was cancelled.
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
     }
 
     private func select(_ cuisine: RestaurantCuisine?) {

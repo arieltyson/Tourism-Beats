@@ -51,6 +51,9 @@ struct AirportPicker: View {
             }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "City, airport, or code")
+        // The title stays while searching, so the list never slides under it
+        // and back, which made it jump when search was cancelled.
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .searchFocused($isSearchFocused)
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle(title)
