@@ -9,7 +9,7 @@ typealias RestaurantModels = CityRestaurantAPIModels
 
 actor CityRestaurantService: CityRestaurantProviding {
     static let shared = CityRestaurantService()
-    private static let cacheVersion = "v9"
+    private static let cacheVersion = "v10"
     /// The City tab shows the top six, but trip planning needs enough distinct
     /// restaurants to suggest a different meal for each day of a longer trip.
     private static let rankedRestaurantLimit = 18
@@ -17,6 +17,7 @@ actor CityRestaurantService: CityRestaurantProviding {
     let session: URLSession
     let overpassClient: OverpassClient
     let cuisineClassifier: any RestaurantCuisineClassifying
+    let dishSuggester: any SignatureDishSuggesting
     let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "TourismBeats",
         category: "CityRestaurantService"
@@ -29,8 +30,9 @@ actor CityRestaurantService: CityRestaurantProviding {
     private static let enrichmentGrace: Duration = .seconds(3)
     /// Longer than Overpass's own time budget, so a primary source is never cut short.
     private static let primarySourceWait: Duration = .seconds(20)
-    /// How long a guide waits for on-device cuisine labels before showing
-    /// without them; labels that arrive later are saved for the next visit.
+    /// How long a guide waits for on-device cuisine labels and best dishes
+    /// before showing without them; any that arrive later are saved for the
+    /// next visit.
     private static let cuisineLabellingGrace: Duration = .seconds(6)
 
     private var memoryCache: [String: RestaurantModels.CachedPayload] = [:]
@@ -52,11 +54,13 @@ actor CityRestaurantService: CityRestaurantProviding {
 
     init(
         session: URLSession = .shared,
-        cuisineClassifier: any RestaurantCuisineClassifying = OnDeviceRestaurantCuisineClassifier()
+        cuisineClassifier: any RestaurantCuisineClassifying = OnDeviceRestaurantCuisineClassifier(),
+        dishSuggester: any SignatureDishSuggesting = OnDeviceSignatureDishSuggester()
     ) {
         self.session = session
         self.overpassClient = OverpassClient(session: session)
         self.cuisineClassifier = cuisineClassifier
+        self.dishSuggester = dishSuggester
     }
 
     func restaurants(for city: CityModel) async -> [CityRestaurant] {
@@ -91,7 +95,7 @@ actor CityRestaurantService: CityRestaurantProviding {
     ) async -> [CityRestaurant] {
         do {
             let (rankedRestaurants, isPartial) = try await self.fetchRestaurants(for: city)
-            let restaurants = await self.labelCuisines(of: rankedRestaurants, in: city, key: key, diskURL: diskURL)
+            let restaurants = await self.labelOnDevice(rankedRestaurants, in: city, key: key, diskURL: diskURL)
             let payload = RestaurantModels.CachedPayload(
                 fetchedAt: .now,
                 restaurants: restaurants,
@@ -115,23 +119,27 @@ actor CityRestaurantService: CityRestaurantProviding {
     }
 }
 
-// MARK: - Cuisine Labels
+// MARK: - On-Device Labels
 
 extension CityRestaurantService {
-    /// Fills in missing cuisines, waiting briefly for the on-device model.
-    /// When it needs longer, the guide is returned as it is and the labels are
-    /// saved to the cache once they arrive.
-    private func labelCuisines(
-        of restaurants: [CityRestaurant],
+    /// Fills in missing cuisines and the dishes guides single out, waiting
+    /// briefly for the on-device model. When it needs longer, the guide is
+    /// returned as it is and the labels are saved to the cache once they
+    /// arrive.
+    private func labelOnDevice(
+        _ restaurants: [CityRestaurant],
         in city: CityModel,
         key: String,
         diskURL: URL
     ) async -> [CityRestaurant] {
-        guard RestaurantCuisineLabeler.hasUnlabelled(restaurants) else { return restaurants }
+        guard RestaurantCuisineLabeler.hasUnlabelled(restaurants) || RestaurantDishLabeler.hasUnlabelled(restaurants)
+        else { return restaurants }
 
         let classifier = self.cuisineClassifier
+        let suggester = self.dishSuggester
         let labelling = Task {
-            await RestaurantCuisineLabeler.label(restaurants, in: city, using: classifier)
+            let withCuisines = await RestaurantCuisineLabeler.label(restaurants, in: city, using: classifier)
+            return await RestaurantDishLabeler.label(withCuisines, using: suggester)
         }
         // Waiting through a second task lets the deadline give up on the wait
         // without cancelling the labelling itself.
@@ -143,12 +151,12 @@ extension CityRestaurantService {
 
         Task {
             let labelled = await labelling.value
-            self.storeLateCuisineLabels(labelled, key: key, diskURL: diskURL)
+            self.storeLateLabels(labelled, key: key, diskURL: diskURL)
         }
         return restaurants
     }
 
-    private func storeLateCuisineLabels(_ restaurants: [CityRestaurant], key: String, diskURL: URL) {
+    private func storeLateLabels(_ restaurants: [CityRestaurant], key: String, diskURL: URL) {
         guard let cached = self.memoryCache[key] else { return }
 
         let payload = RestaurantModels.CachedPayload(

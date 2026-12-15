@@ -48,3 +48,11 @@ the Overpass API. The street network, landmarks, streets and water come from
 Database License 1.0, <https://opendatacommons.org/licenses/odbl/1-0/>. See
 <https://www.openstreetmap.org/copyright>. The app credits OpenStreetMap on
 every route map.
+
+## Restaurant descriptions (shown in the app, not bundled)
+
+A restaurant page quotes up to two sentences that Wikivoyage's editors wrote
+about the restaurant, and may name the dish they single out. Wikivoyage text
+is available under the Creative Commons Attribution-ShareAlike 4.0 licence,
+<https://creativecommons.org/licenses/by-sa/4.0/>, and each quote links back
+to the guide it came from.

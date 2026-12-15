@@ -56,7 +56,10 @@ enum WikivoyageEatListingParser {
             name: name,
             alternateName: WikivoyageActivityGuideParser.cleanedListingName(parameters["alt"]),
             latitude: WikivoyageActivityGuideParser.doubleValue(parameters["lat"]),
-            longitude: WikivoyageActivityGuideParser.doubleValue(parameters["long"])
+            longitude: WikivoyageActivityGuideParser.doubleValue(parameters["long"]),
+            description: WikivoyageActivityGuideParser.cleanedOptionalValue(
+                parameters["content"] ?? parameters["description"]
+            )
         )
     }
 }

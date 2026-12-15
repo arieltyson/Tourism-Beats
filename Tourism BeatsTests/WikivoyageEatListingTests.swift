@@ -30,6 +30,31 @@ struct WikivoyageEatListingTests {
         #expect(listings.last?.longitude == -8.6130)
     }
 
+    @Test func keepsWhatTheEditorsWroteAsPlainText() {
+        let listings = WikivoyageEatListingParser.listings(from: """
+        * {{eat | name=Choy Kee | content=Best known for their ''flaky'' [[custard egg tart|egg tarts]]. Open {{time|5AM}} daily.}}
+        * {{eat | name=Plain | description=Famous for its pork satay.}}
+        """)
+
+        #expect(listings.first?.description == "Best known for their flaky egg tarts. Open daily.")
+        #expect(listings.last?.description == "Famous for its pork satay.")
+    }
+
+    @Test func aMatchedRestaurantCarriesTheGuidesDescriptionAndPage() throws {
+        var listing = WikivoyageEatListing(name: "Choy Kee", alternateName: nil, latitude: nil, longitude: nil)
+        listing.description = "Best known for their flaky custard egg tarts."
+        listing.guideURL = URL(string: "https://en.wikivoyage.org/wiki/Ipoh#Eat")
+        let candidate = Self.candidate("Choy Kee", nil, nil)
+
+        let marked = try #require(CityRestaurantWikivoyageService.markRecommendations(in: [candidate], from: [listing])
+            .first
+        )
+
+        #expect(marked.isGuideRecommended)
+        #expect(marked.guideDescription == listing.description)
+        #expect(marked.guideURL == listing.guideURL)
+    }
+
     @Test(arguments: [
         ("Cantinho do Avillez", 41.1431, -8.6131, true),
         ("CANTINHO DO AVILLEZ", 41.1431, -8.6131, true),
@@ -45,17 +70,32 @@ struct WikivoyageEatListingTests {
             longitude: -8.6130
         )
 
-        #expect(CityRestaurantWikivoyageService.listing(listing, matches: Self.candidate(name, latitude, longitude)) == matches)
+        #expect(CityRestaurantWikivoyageService
+            .listing(listing, matches: Self.candidate(name, latitude, longitude)) == matches
+        )
     }
 
     @Test func matchesTheAlternateName() {
-        let listing = WikivoyageEatListing(name: "Âncora d'Ouro", alternateName: "The Golden Anchor", latitude: nil, longitude: nil)
+        let listing = WikivoyageEatListing(
+            name: "Âncora d'Ouro",
+            alternateName: "The Golden Anchor",
+            latitude: nil,
+            longitude: nil
+        )
 
-        #expect(CityRestaurantWikivoyageService.listing(listing, matches: Self.candidate("The Golden Anchor", nil, nil)))
+        #expect(CityRestaurantWikivoyageService.listing(
+            listing,
+            matches: Self.candidate("The Golden Anchor", nil, nil)
+        ))
     }
 
     @Test func eitherSideOfASlashSeparatedNameMatches() {
-        let listing = WikivoyageEatListing(name: "Café Piolho / Âncora d'Ouro", alternateName: nil, latitude: nil, longitude: nil)
+        let listing = WikivoyageEatListing(
+            name: "Café Piolho / Âncora d'Ouro",
+            alternateName: nil,
+            latitude: nil,
+            longitude: nil
+        )
 
         #expect(CityRestaurantWikivoyageService.listing(listing, matches: Self.candidate("Cafe Piolho", nil, nil)))
         #expect(CityRestaurantWikivoyageService.listing(listing, matches: Self.candidate("Âncora d'Ouro", nil, nil)))
@@ -88,7 +128,32 @@ struct WikivoyageEatListingTests {
         #expect(ranked.first?.rankingHighlights.contains("Guide Pick") == true)
     }
 
-    private static func candidate(_ name: String, _ latitude: Double?, _ longitude: Double?) -> CityRestaurantCandidate {
+    @Test func aGuidePickIsRecommendedInItsEditorsWordsWithItsBestDish() throws {
+        let city = TripPlanningFixtures.portOfSpain
+        var picked = Self.candidate("Choy Kee", nil, nil)
+        picked.appleMapsConsensus = 0.5
+        picked.guideDescription = "A little out of the way for most tourists, this bakery keeps its old recipes. They are best known for their flaky custard egg tarts."
+        picked.guideURL = URL(string: "https://en.wikivoyage.org/wiki/Ipoh#Eat")
+        var unknown = Self.candidate("Generic Grill", nil, nil)
+        unknown.appleMapsConsensus = 0.5
+
+        let ranked = CityRestaurantRanking.topRestaurants(from: [picked, unknown], for: city, limit: 2)
+        let bakery = try #require(ranked.first { $0.name == "Choy Kee" })
+        let grill = try #require(ranked.first { $0.name == "Generic Grill" })
+
+        #expect(bakery.summary == picked.guideDescription)
+        #expect(bakery.guideDescription == picked.guideDescription)
+        #expect(bakery.guideURL == picked.guideURL)
+        #expect(grill.summary == nil)
+        #expect(grill.guideDescription == nil)
+        #expect(grill.guideURL == nil)
+    }
+
+    private static func candidate(
+        _ name: String,
+        _ latitude: Double?,
+        _ longitude: Double?
+    ) -> CityRestaurantCandidate {
         CityRestaurantCandidate(
             id: name,
             name: name,

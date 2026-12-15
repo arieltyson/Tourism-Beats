@@ -10,4 +10,8 @@ struct WikivoyageEatListing: Sendable, Equatable {
     let alternateName: String?
     let latitude: Double?
     let longitude: Double?
+    /// The editors' description of the restaurant, as plain text.
+    var description: String?
+    /// The guide page the listing is on.
+    var guideURL: URL?
 }

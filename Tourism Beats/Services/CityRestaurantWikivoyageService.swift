@@ -33,7 +33,12 @@ enum CityRestaurantWikivoyageService {
                 for: pageTitle,
                 sectionIndex: eatSection.index
             )
-            return WikivoyageEatListingParser.listings(from: wikitext)
+            let guideURL = WikivoyageActivityGuideParser.guideURL(for: pageTitle, anchor: "Eat")
+            return WikivoyageEatListingParser.listings(from: wikitext).map { listing in
+                var listing = listing
+                listing.guideURL = guideURL
+                return listing
+            }
         } catch {
             return []
         }
@@ -47,7 +52,10 @@ enum CityRestaurantWikivoyageService {
 
         return candidates.map { candidate in
             var candidate = candidate
-            candidate.isGuideRecommended = listings.contains { self.listing($0, matches: candidate) }
+            let match = listings.first { self.listing($0, matches: candidate) }
+            candidate.isGuideRecommended = match != nil
+            candidate.guideDescription = match?.description
+            candidate.guideURL = match?.guideURL
             return candidate
         }
     }

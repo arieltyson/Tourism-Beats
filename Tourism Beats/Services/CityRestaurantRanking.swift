@@ -38,9 +38,15 @@ struct CityRestaurantCandidate: Sendable, Hashable {
     // Pillar 2: Wikidata award/recognition data
     var wikidataAwardCount: Int = 0
     var isMichelinRecognized: Bool = false
+    var awardNames: [String] = []
+    var michelinStars: Int?
 
     /// Recommended in the city's Wikivoyage guide by its editors.
     var isGuideRecommended: Bool = false
+    /// What the guide's editors wrote about the restaurant.
+    var guideDescription: String?
+    /// The guide page the description comes from, credited beside it.
+    var guideURL: URL?
 
     // Pillar 3: OSM metadata richness (higher = more community-curated data)
     var metadataRichnessScore: Int = 0
@@ -129,31 +135,6 @@ enum CityRestaurantRanking {
                 "Cuisine"
             case .centralLocation:
                 "Central"
-            }
-        }
-
-        var summaryFragment: String {
-            switch self {
-            case .popularChoice:
-                "high popularity among visitors and locals"
-            case .crossQueryPopular:
-                "consistently appearing across multiple recommendation categories"
-            case .foodQualityEndorsed:
-                "strong food quality reputation across review categories"
-            case .awardWinning:
-                "recognized culinary awards and distinctions"
-            case .guideRecommended:
-                "a recommendation from travel guide editors"
-            case .notable:
-                "strong recognition and acclaim"
-            case .metadataRich:
-                "extensive community-contributed information"
-            case .establishedPresence:
-                "an established dining presence"
-            case .cuisine:
-                "a well-defined culinary identity"
-            case .centralLocation:
-                "a convenient central location"
             }
         }
     }
@@ -418,7 +399,7 @@ enum CityRestaurantRanking {
             }
         }
 
-        return selected.map { self.mapToRestaurant($0, city: city) }
+        return selected.map(self.mapToRestaurant)
     }
 
     private static func selectionScore(
@@ -431,23 +412,21 @@ enum CityRestaurantRanking {
 
         return candidate.baseScore + (seenCuisineKeys.contains(primaryCuisineKey)
             ? -Weight.repeatedCuisine
-            : Weight.newCuisine)
+            : Weight.newCuisine
+        )
     }
 
-    private static func mapToRestaurant(
-        _ scoredCandidate: ScoredCandidate,
-        city: CityModel
-    ) -> CityRestaurant {
+    private static func mapToRestaurant(_ scoredCandidate: ScoredCandidate) -> CityRestaurant {
         let highlights = Array(scoredCandidate.topSignals.prefix(3)).map(\.badgeText)
 
         return CityRestaurant(
             id: scoredCandidate.candidate.id,
             name: scoredCandidate.candidate.name,
             cuisine: scoredCandidate.candidate.cuisine,
-            summary: self.summary(
-                for: scoredCandidate.candidate,
-                city: city,
-                signals: Array(scoredCandidate.topSignals.prefix(3))
+            summary: RestaurantRecommendationWriter.recommendation(
+                guideDescription: scoredCandidate.candidate.guideDescription,
+                michelinStars: scoredCandidate.candidate.michelinStars,
+                awards: scoredCandidate.candidate.awardNames
             ),
             address: scoredCandidate.candidate.address,
             hours: scoredCandidate.candidate.hours,
@@ -464,29 +443,12 @@ enum CityRestaurantRanking {
             acceptsReservations: scoredCandidate.candidate.acceptsReservations,
             rankingScore: Int(scoredCandidate.baseScore.rounded()),
             rankingHighlights: highlights,
-            mapItemIdentifier: scoredCandidate.candidate.mapItemIdentifier
+            mapItemIdentifier: scoredCandidate.candidate.mapItemIdentifier,
+            guideDescription: scoredCandidate.candidate.guideDescription,
+            guideURL: RestaurantRecommendationWriter.guideSentences(
+                from: scoredCandidate.candidate.guideDescription
+            ).isEmpty ? nil : scoredCandidate.candidate.guideURL
         )
-    }
-
-    private static func summary(
-        for candidate: CityRestaurantCandidate,
-        city: CityModel,
-        signals: [Signal]
-    ) -> String {
-        let cuisineLine = if let cuisine = candidate.cuisine {
-            "\(candidate.name) is a popular \(cuisine.lowercased()) restaurant in \(city.name)."
-        } else {
-            "\(candidate.name) is a popular restaurant in \(city.name)."
-        }
-
-        let reasonFragments = signals.map(\.summaryFragment)
-        let recommendationLine = if reasonFragments.isEmpty {
-            "It stands out for its strong local presence."
-        } else {
-            "It stands out for \(self.joinedList(reasonFragments))."
-        }
-
-        return "\(cuisineLine) \(recommendationLine)"
     }
 
     private static func primaryCuisineKey(for cuisine: String?) -> String? {
@@ -518,9 +480,5 @@ enum CityRestaurantRanking {
         )
         let restaurantLocation = CLLocation(latitude: latitude, longitude: longitude)
         return cityLocation.distance(from: restaurantLocation)
-    }
-
-    private static func joinedList(_ values: [String]) -> String {
-        ListFormatter.localizedString(byJoining: values)
     }
 }

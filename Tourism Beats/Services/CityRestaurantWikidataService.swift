@@ -101,6 +101,8 @@ enum CityRestaurantWikidataService {
             var enriched = candidate
             enriched.wikidataAwardCount = match.awardCount
             enriched.isMichelinRecognized = match.isMichelinRecognized
+            enriched.awardNames = match.awardNames
+            enriched.michelinStars = match.michelinStars
             return enriched
         }
     }
@@ -181,7 +183,9 @@ extension CityRestaurantWikidataService {
                 latitude: latitude,
                 longitude: longitude,
                 awardCount: awards.count,
-                isMichelinRecognized: hasMichelin
+                isMichelinRecognized: hasMichelin,
+                awardNames: awards,
+                michelinStars: binding.michelinStars.flatMap { Int($0.value) }
             )
         }
     }

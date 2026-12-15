@@ -10,7 +10,14 @@ struct CityRestaurantDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: SpacingTokens.large) {
                 Self.Hero(restaurant: self.restaurant, city: self.city)
-                Self.RecommendationCard(restaurant: self.restaurant)
+                // Only what sets this place apart; a restaurant with nothing
+                // specific known shows neither card rather than filler.
+                if let summary = self.restaurant.summary {
+                    Self.RecommendationCard(summary: summary, guideURL: self.restaurant.guideURL)
+                }
+                if let bestDish = self.restaurant.bestDish {
+                    Self.BestDishCard(dish: bestDish)
+                }
                 Self.LinkCard(restaurant: self.restaurant, city: self.city)
             }
             .padding(.horizontal, SpacingTokens.medium)
@@ -68,9 +75,8 @@ extension CityRestaurantDetailView {
     }
 
     private struct RecommendationCard: View {
-        let restaurant: CityRestaurant
-
-        @Environment(\.colorScheme) private var scheme
+        let summary: String
+        let guideURL: URL?
 
         var body: some View {
             VStack(alignment: .leading, spacing: SpacingTokens.small) {
@@ -79,36 +85,61 @@ extension CityRestaurantDetailView {
                     .bold()
                     .foregroundStyle(AppColors.label)
 
-                Text(self.restaurant.summary)
+                Text(self.summary)
                     .font(TypographyTokens.body)
                     .foregroundStyle(AppColors.label)
+
+                // The guide's words are shared under CC BY-SA, which asks
+                // for credit and a link back.
+                if let guideURL {
+                    Link("From Wikivoyage", destination: guideURL)
+                        .font(TypographyTokens.footnote)
+                        .foregroundStyle(AppColors.secondaryLabel)
+                        .accessibilityHint("Opens the city's travel guide")
+                }
             }
-            .padding(SpacingTokens.medium)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 24, style: .continuous)
-                            .strokeBorder(
-                                AppColors.glassBorder(for: self.scheme),
-                                lineWidth: 1
-                            )
-                    }
-                    .shadow(
-                        color: AppColors.glassShadow(for: self.scheme),
-                        radius: 16,
-                        y: 10
-                    )
+            .detailCard()
+        }
+    }
+
+    /// The one dish the guide singles out, on a single line.
+    private struct BestDishCard: View {
+        let dish: String
+
+        var body: some View {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: SpacingTokens.small) {
+                    self.title
+                    Spacer(minLength: SpacingTokens.small)
+                    self.name
+                        .multilineTextAlignment(.trailing)
+                }
+                VStack(alignment: .leading, spacing: SpacingTokens.xxSmall) {
+                    self.title
+                    self.name
+                }
             }
+            .detailCard()
+            .accessibilityElement(children: .combine)
+        }
+
+        private var title: some View {
+            Text("Best Dish")
+                .font(TypographyTokens.sectionHeader)
+                .bold()
+                .foregroundStyle(AppColors.label)
+        }
+
+        private var name: some View {
+            Text(self.dish)
+                .font(TypographyTokens.body.weight(.semibold))
+                .foregroundStyle(AppColors.accent)
         }
     }
 
     struct LinkCard: View {
         let restaurant: CityRestaurant
         let city: CityModel
-
-        @Environment(\.colorScheme) private var scheme
 
         var body: some View {
             if self.restaurant.websiteURL != nil
@@ -155,24 +186,7 @@ extension CityRestaurantDetailView {
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(SpacingTokens.medium)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .strokeBorder(
-                                    AppColors.glassBorder(for: self.scheme),
-                                    lineWidth: 1
-                                )
-                        }
-                        .shadow(
-                            color: AppColors.glassShadow(for: self.scheme),
-                            radius: 16,
-                            y: 10
-                        )
-                }
+                .detailCard()
             }
         }
     }
@@ -255,5 +269,33 @@ extension CityRestaurantDetailView.LinkCard {
                 in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
         }
+    }
+}
+
+// MARK: - Detail card
+
+private extension View {
+    /// The glass panel each section of the page sits on.
+    func detailCard() -> some View {
+        self.modifier(DetailCardStyle())
+    }
+}
+
+private struct DetailCardStyle: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content
+            .padding(SpacingTokens.medium)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .strokeBorder(AppColors.glassBorder(for: self.scheme), lineWidth: 1)
+                    }
+                    .shadow(color: AppColors.glassShadow(for: self.scheme), radius: 16, y: 10)
+            }
     }
 }

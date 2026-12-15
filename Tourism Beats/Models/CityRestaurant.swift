@@ -26,7 +26,9 @@ struct CityRestaurant: Identifiable, Hashable, Codable, Sendable {
     /// One concise label from `RestaurantCuisineVocabulary`, filled in after
     /// ranking by `RestaurantCuisineLabeler` when the map data had none.
     var cuisine: String?
-    let summary: String
+    /// What sets the restaurant apart, in up to three sentences, or nil when
+    /// nothing specific is known; see `RestaurantRecommendationWriter`.
+    let summary: String?
     let address: String?
     let hours: String?
     let phoneNumber: String?
@@ -45,6 +47,13 @@ struct CityRestaurant: Identifiable, Hashable, Codable, Sendable {
     /// Apple Maps' identifier for the place, when it came from Apple Maps.
     /// Optional so guides cached before it existed still decode.
     var mapItemIdentifier: String?
+    /// The dish the city's travel guide singles out; see `SignatureDishFinder`.
+    var bestDish: String?
+    /// What the guide's editors wrote, kept so the best dish can be found
+    /// after the guide first shows.
+    var guideDescription: String?
+    /// The travel guide page the recommendation quotes, credited beneath it.
+    var guideURL: URL?
 
     var displayCuisine: String {
         self.cuisine ?? "Restaurant"

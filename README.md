@@ -51,7 +51,7 @@ Built with native Apple frameworks, Apple platform services, and lightweight web
 - [x] **Overpass API (OpenStreetMap)** — Tourism POI and restaurant metadata enrichment
 - [x] **Wikipedia REST API** — Lead summaries and imagery for activity and city enrichment
 - [x] **MediaWiki Action API** — Wikipedia geosearch/page lookup and Wikivoyage guide parsing
-- [x] **Wikivoyage API** — Travel-guide listings used to improve activity coverage and editorial relevance
+- [x] **Wikivoyage API** — Travel-guide listings used to improve activity coverage and editorial relevance, and the editors' own words on why a restaurant is worth a visit and which dish to order, credited on each restaurant page
 - [x] **Wikidata API + Query Service** — Entity matching, award metadata, and Commons image resolution
 - [x] **Wikimedia Commons** — Activity and destination image delivery
 

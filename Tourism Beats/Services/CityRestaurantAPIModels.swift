@@ -167,6 +167,9 @@ enum CityRestaurantAPIModels {
         let longitude: Double
         let awardCount: Int
         let isMichelinRecognized: Bool
+        /// The awards' names, such as "Bib Gourmand", for the recommendation.
+        var awardNames: [String] = []
+        var michelinStars: Int?
     }
 
     enum ServiceError: Error {
