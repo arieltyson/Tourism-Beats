@@ -66,26 +66,34 @@ actor CityRestaurantService: CityRestaurantProviding {
     func restaurants(for city: CityModel) async -> [CityRestaurant] {
         let key = Self.cacheKey(for: city)
 
-        if let cached = self.memoryCache[key], self.isFresh(cached) {
-            return cached.restaurants
-        }
-
         let diskURL = self.diskCacheURL(for: city)
+        let saved = self.memoryCache[key] ?? self.loadFromDisk(at: diskURL)
+        let freshness = saved.map(self.freshness(of:)) ?? .expired
+        if let saved { self.memoryCache[key] = saved }
 
-        if let cached = self.loadFromDisk(at: diskURL), self.isFresh(cached) {
-            self.memoryCache[key] = cached
-            return cached.restaurants
+        switch freshness {
+        case .fresh:
+            return saved?.restaurants ?? []
+        case .stale:
+            // Shown at once, while a fresh guide is built for the next visit.
+            _ = self.fetch(for: city, key: key, diskURL: diskURL)
+            return saved?.restaurants ?? []
+        case .expired:
+            return await self.fetch(for: city, key: key, diskURL: diskURL).value
         }
+    }
 
-        if let inFlightFetch = self.inFlightFetches[key] {
-            return await inFlightFetch.value
+    /// The fetch for this city, joining one already underway so a prefetch,
+    /// a background refresh and the screen share a single build.
+    private func fetch(for city: CityModel, key: String, diskURL: URL) -> Task<[CityRestaurant], Never> {
+        if let inFlightFetch = self.inFlightFetches[key] { return inFlightFetch }
+        let fetch = Task {
+            let restaurants = await self.fetchAndCacheRestaurants(for: city, key: key, diskURL: diskURL)
+            self.inFlightFetches[key] = nil
+            return restaurants
         }
-
-        let fetch = Task { await self.fetchAndCacheRestaurants(for: city, key: key, diskURL: diskURL) }
         self.inFlightFetches[key] = fetch
-        let restaurants = await fetch.value
-        self.inFlightFetches[key] = nil
-        return restaurants
+        return fetch
     }
 
     private func fetchAndCacheRestaurants(
@@ -315,8 +323,9 @@ extension CityRestaurantService {
 // MARK: - Disk Cache
 
 extension CityRestaurantService {
-    private func isFresh(_ payload: RestaurantModels.CachedPayload) -> Bool {
-        payload.isValid(
+    private func freshness(of payload: RestaurantModels.CachedPayload) -> GuideFreshness {
+        GuideFreshness(
+            fetchedAt: payload.fetchedAt,
             lifetime: payload.isPartial == true ? self.partialCacheLifetime : self.cacheLifetime
         )
     }
