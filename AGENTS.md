@@ -51,7 +51,7 @@ The `harness` command checks each change the same way whichever agent wrote it, 
 
 # Project
 
-Tourism Beats is a SwiftUI travel guide and trip planner for iPhone covering 544 cities, with a flight countdown widget. [README.md](README.md) describes the features and architecture, [PRIVACY.md](PRIVACY.md) what the app collects, which is as little as possible, and [docs/engineering](docs/engineering/device-profiling-2026-12.md) records profiling and the fixes it led to.
+Tourism Beats is a SwiftUI travel guide and trip planner for iPhone covering 545 cities, with a flight countdown widget. [README.md](README.md) describes the features and architecture, [PRIVACY.md](PRIVACY.md) what the app collects, which is as little as possible, and [docs/engineering](docs/engineering/device-profiling-2026-12.md) records profiling and the fixes it led to.
 
 ## Checks
 
