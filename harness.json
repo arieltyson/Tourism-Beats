@@ -1,0 +1,64 @@
+{
+  "localFiles": [
+    "Tourism Beats/Security/Secrets.swift",
+    "Tourism Beats/Resources/Assets.xcassets/Tourism_Beats_AppIcon.appiconset",
+    "Tourism Beats/Resources/Assets.xcassets/apple_music_logo.imageset",
+    "Tourism Beats/Resources/Assets.xcassets/spotify_music_logo.imageset"
+  ],
+  "jobs": {
+    "ios": {
+      "description": "Builds the app and the flight countdown widget, and runs Tourism BeatsTests",
+      "inputs": [
+        "Tourism Beats",
+        "Tourism BeatsTests",
+        "Tourism BeatsUITests",
+        "Flight Countdown Shared",
+        "Flight Countdown Widget",
+        "Tourism Beats.xcodeproj",
+        "Tourism-Beats-Info.plist"
+      ],
+      "steps": [
+        {
+          "name": "test",
+          "run": [
+            "xcodebuild",
+            "test",
+            "-project",
+            "Tourism Beats.xcodeproj",
+            "-scheme",
+            "Tourism Beats",
+            "-destination",
+            "platform=iOS Simulator,name=Tourism Beats Check",
+            "-only-testing:Tourism BeatsTests",
+            "-derivedDataPath",
+            "{cache}/DerivedData",
+            "-clonedSourcePackagesDirPath",
+            "{cache}/SourcePackages",
+            "-skipPackagePluginValidation",
+            "-skipMacroValidation",
+            "-quiet"
+          ],
+          "timeoutMinutes": 45
+        }
+      ]
+    },
+    "lint": {
+      "description": "SwiftLint on the app's source, which fails on errors and reports warnings",
+      "inputs": [
+        "Tourism Beats",
+        ".swiftlint.yml"
+      ],
+      "steps": [
+        {
+          "name": "swiftlint",
+          "run": [
+            "swiftlint",
+            "lint",
+            "--quiet"
+          ],
+          "timeoutMinutes": 5
+        }
+      ]
+    }
+  }
+}
