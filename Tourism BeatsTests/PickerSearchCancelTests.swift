@@ -1,7 +1,7 @@
 import SwiftUI
 import Testing
-import UIKit
 @testable import Tourism_Beats
+import UIKit
 
 // MARK: - PickerSearchCancelTests
 

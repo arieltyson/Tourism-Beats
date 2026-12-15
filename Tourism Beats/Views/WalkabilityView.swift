@@ -12,6 +12,7 @@ struct WalkabilityView: View {
         } else if let data = self.viewModel.walkability {
             WalkabilityLoadedContent(
                 data: data,
+                walkingRoute: self.viewModel.walkingRoute,
                 walkColor: self.viewModel.walkScoreColor(data.walkScore),
                 transitColor: self.viewModel.transitScoreColor(data.transitScore)
             )
@@ -29,6 +30,7 @@ private struct WalkabilityPlaceholder: View {
     var body: some View {
         WalkabilityLoadedContent(
             data: .placeholder,
+            walkingRoute: nil,
             walkColor: .secondary,
             transitColor: .secondary
         )
@@ -42,10 +44,12 @@ private struct WalkabilityPlaceholder: View {
 
 private struct WalkabilityLoadedContent: View {
     let data: WalkabilityModel
+    let walkingRoute: WalkingRoute?
     let walkColor: Color
     let transitColor: Color
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isShowingRoute = false
 
     var body: some View {
         // Side by side normally; stacked at accessibility text sizes so each
@@ -56,14 +60,7 @@ private struct WalkabilityLoadedContent: View {
 
         VStack(alignment: .leading, spacing: SpacingTokens.small) {
             layout {
-                ScoreTile(
-                    icon: "figure.walk",
-                    label: "Walking",
-                    score: self.data.walkScore,
-                    description: self.data.walkDescription,
-                    detail: self.data.walkDetail,
-                    color: self.walkColor
-                )
+                self.walkingTile
 
                 ScoreTile(
                     icon: "bus.fill",
@@ -74,6 +71,37 @@ private struct WalkabilityLoadedContent: View {
                     color: self.transitColor
                 )
             }
+        }
+        .sheet(isPresented: self.$isShowingRoute) {
+            if let route = self.walkingRoute {
+                WalkingRouteSheet(route: route, routeColor: self.walkColor)
+            }
+        }
+    }
+
+    /// The Walking score, which opens the city's walking route where it has
+    /// one, so the score leads straight to a way to use it.
+    @ViewBuilder
+    private var walkingTile: some View {
+        let tile = ScoreTile(
+            icon: "figure.walk",
+            label: "Walking",
+            score: self.data.walkScore,
+            description: self.data.walkDescription,
+            detail: self.data.walkDetail,
+            color: self.walkColor,
+            opensMore: self.walkingRoute != nil
+        )
+        if let route = self.walkingRoute {
+            Button {
+                self.isShowingRoute = true
+            } label: {
+                tile
+            }
+            .buttonStyle(.cardPress)
+            .accessibilityHint("Shows a \(route.minutes)-minute walking route")
+        } else {
+            tile
         }
     }
 }
@@ -87,6 +115,8 @@ private struct ScoreTile: View {
     let description: String
     let detail: String
     let color: Color
+    /// Shows a chevron, for a tile that opens more.
+    var opensMore = false
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -103,6 +133,14 @@ private struct ScoreTile: View {
                 Text(self.label)
                     .font(TypographyTokens.cardLabel.weight(.semibold))
                     .foregroundStyle(self.color)
+
+                if self.opensMore {
+                    Spacer(minLength: SpacingTokens.xxSmall)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
             }
 
             // Large score number

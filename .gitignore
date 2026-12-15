@@ -429,3 +429,6 @@ Secrets.swift
 
 # Python bytecode from docs scripts
 __pycache__/
+
+# Overpass responses cached by Scripts/generate_walking_routes.py
+Scripts/.overpass-cache/

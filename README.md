@@ -85,7 +85,7 @@ Built with native Apple frameworks, Apple platform services, and lightweight web
 - ✅ **Bucket List** — Settings → Tools; save the places you dream of and the things you want to do in one form, find a place with a single search across countries and the app's cities, add or remove a city straight from its page, and check items off as you go, with fireworks waiting on an empty list
 - 🌤️ **Live Weather** — Real-time conditions via WeatherKit
 - 🕐 **Local Time** — A live clock for every city, with sweeping hands and a face that's light by day and dark by night there
-- 🚶 **Walkability** — City walkability scores and pedestrian insights
+- 🚶 **Walkability** — City walkability scores and pedestrian insights, and in each Walker's Paradise (a Walk Score of 90 or more) a tap on Walking opens a minimap of a walk through the core of under 30 minutes, with numbered stops, arrows showing the way and the names of the streets it follows
 - 🛂 **Visa Requirements** — Passport-specific visa lookup for any destination
 - 🛡️ **Safety Advisories** — Country risk levels and travel warnings
 - 📱 **iPhone Duo** — Unfolded, Home becomes a two-page spread, city pages set photos beside facts and songs beside their artwork, and guides and journals show more at once; folded, it's the iPhone app you know
@@ -106,4 +106,4 @@ This project is licensed under the MIT License, allowing you to modify, distribu
 
 ## Data Sources
 
-Airport and airline directories are bundled for offline search; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for sources and licenses.
+Airport and airline directories and the walking routes are bundled for offline use; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for sources and licenses.
