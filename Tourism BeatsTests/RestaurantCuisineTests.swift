@@ -16,6 +16,7 @@ struct RestaurantCuisineTests {
         #expect(RestaurantCuisine(rawValue: "coffee") == .coffee)
         #expect(RestaurantCuisine(rawValue: "soulFood") == .soulFood)
         #expect(RestaurantCuisine(rawValue: "southAmerican") == .southAmerican)
+        #expect(RestaurantCuisine(rawValue: "deli") == .deli)
     }
 
     @Test func everyCuisineHasAUniqueLabel() {

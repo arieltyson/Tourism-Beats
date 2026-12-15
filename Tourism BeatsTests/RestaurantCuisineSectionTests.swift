@@ -30,6 +30,8 @@ struct RestaurantCuisineSectionTests {
         ("soul", .soulFood),
         ("Poutine", .canadian),
         ("Argentinian", .southAmerican),
+        ("sandwich", .deli),
+        ("Panini", .deli),
     ])
     func searchFindsCuisinesByLabelOrKeyword(query: String, expected: RestaurantCuisine) {
         let results = RestaurantCuisineSection.sections(matching: query).flatMap(\.cuisines)
@@ -45,7 +47,7 @@ struct RestaurantCuisineSectionTests {
 
         for label in [
             "Canadian", "African", "European", "Asian", "South American",
-            "Southern & Soul Food", "Nigerian",
+            "Southern & Soul Food", "Nigerian"
         ] {
             #expect(world.contains(label), "\(label) is missing from World Cuisines")
         }

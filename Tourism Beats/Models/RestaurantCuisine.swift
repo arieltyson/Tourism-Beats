@@ -22,6 +22,7 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
     case caribbean
     case chinese
     case coffee
+    case deli
     case dessert
     case english
     case ethiopian
@@ -100,6 +101,8 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
             "Chinese"
         case .coffee:
             "Coffee"
+        case .deli:
+            "Deli & Sandwiches"
         case .dessert:
             "Dessert"
         case .english:
@@ -188,7 +191,7 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
             .drinks
         case .bakery, .dessert:
             .sweets
-        case .breakfast, .brunch, .bistro, .burgers, .fastFood, .fusion, .international,
+        case .bistro, .breakfast, .brunch, .burgers, .deli, .fastFood, .fusion, .international,
              .other, .pizza, .seafood, .snack, .steakhouse, .sushi, .vegan, .vegetarian:
             .dining
         case .african, .american, .asian, .brazilian, .californian, .canadian, .caribbean,
@@ -219,6 +222,8 @@ enum RestaurantCuisine: String, CaseIterable, Identifiable, Sendable {
             ["Pastry", "Patisserie"]
         case .african:
             ["West African", "East African", "Senegalese", "Ghanaian"]
+        case .deli:
+            ["Sandwich", "Sub", "Panini", "Hoagie", "Delicatessen"]
         case .asian:
             ["Pan-Asian"]
         case .canadian:
