@@ -66,3 +66,17 @@ Creative Commons Attribution-ShareAlike 4.0 licence,
 are credited under Acknowledgements on the app's page in the iOS Settings app
 (`Tourism Beats/Settings.bundle`). Michelin stars and awards come from
 Wikidata, whose data is in the public domain under CC0.
+
+## Activities (shown in the app, not bundled)
+
+A city's activities come from OpenStreetMap through the Overpass API, from
+Wikivoyage and from Wikipedia. OpenStreetMap data is © OpenStreetMap
+contributors under the Open Database License 1.0,
+<https://www.openstreetmap.org/copyright>, and Wikivoyage and Wikipedia text is
+available under CC BY-SA 4.0. Activity photos come from Wikimedia Commons, each
+under the licence its author chose, and the activity's page shows the author
+and licence under the photo with a link to the file's Commons page. A place
+without a photo shows an Apple Maps Look Around or satellite view, which
+carries an Apple Maps credit and is kept in memory only, as Apple's terms ask.
+All of these are credited under Acknowledgements on the app's page in the iOS
+Settings app.

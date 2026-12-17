@@ -2,7 +2,8 @@ import XCTest
 
 // MARK: - ActivityArtworkLookUITests
 
-/// Drives the app to Zermatt's activities and to a place's page, and asks
+/// Drives the app to Zermatt's activities, to a place without a photo and to
+/// one with a photo, and asks
 /// `dev-harness look` to screenshot each, so a change to activity artwork can
 /// be seen in light and dark and at large text sizes:
 ///
@@ -55,6 +56,14 @@ final class ActivityArtworkLookUITests: XCTestCase {
         cards.element(boundBy: 1).tap()
         Thread.sleep(forTimeInterval: 8)
         try self.look("place")
+
+        // The first card is the guide's best-known place, which nearly always
+        // has a photo, so its page shows the photo's credit.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 10))
+        cards.element(boundBy: 0).tap()
+        Thread.sleep(forTimeInterval: 8)
+        try self.look("photo")
     }
 
     /// Asks `dev-harness look` for screenshots of the screen as it is, and

@@ -108,3 +108,28 @@ extension WikimediaImageURL {
         return name
     }
 }
+
+extension WikimediaImageURL {
+    /// The Commons file an image URL the app displays was made from, for its
+    /// credit, or nil for an image that isn't on Commons, such as one stored
+    /// on a single Wikipedia.
+    static func commonsFileName(fromDisplayURL url: URL) -> String? {
+        guard let host = url.host()?.lowercased() else { return nil }
+        let parts = url.pathComponents
+        switch host {
+        case "commons.wikimedia.org":
+            // /wiki/Special:FilePath/Name.jpg
+            guard parts.count == 4, parts[1] == "wiki", parts[2] == "Special:FilePath" else { return nil }
+            return self.commonsFileName(parts[3])
+        case "upload.wikimedia.org":
+            // /wikipedia/commons/a/ab/Name.jpg or /wikipedia/commons/thumb/a/ab/Name.jpg/1280px-Name.jpg
+            guard parts.count >= 6, parts[1] == "wikipedia", parts[2] == "commons" else { return nil }
+            if parts[3] == "thumb" {
+                return parts.count >= 7 ? self.commonsFileName(parts[6]) : nil
+            }
+            return self.commonsFileName(parts[5])
+        default:
+            return nil
+        }
+    }
+}

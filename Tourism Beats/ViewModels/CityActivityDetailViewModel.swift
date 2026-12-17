@@ -14,21 +14,26 @@ final class CityActivityDetailViewModel {
     private(set) var enrichedDescription: String?
     private(set) var enrichedImageURL: URL?
     private(set) var articleURL: URL?
+    /// Who took the photo and its licence, once read from Commons.
+    private(set) var photoCredit: PhotoCredit?
     private(set) var isLoading = false
 
     @ObservationIgnored private let activity: CityActivity
     @ObservationIgnored private let lookupContext: WikipediaLookupContext
     @ObservationIgnored private let service: WikipediaSummaryProviding
+    @ObservationIgnored private let creditService: PhotoCreditProviding
     @ObservationIgnored private var hasLoaded = false
 
     init(
         activity: CityActivity,
         city: CityModel,
-        service: WikipediaSummaryProviding = WikipediaSummaryService.shared
+        service: WikipediaSummaryProviding = WikipediaSummaryService.shared,
+        creditService: PhotoCreditProviding = CommonsPhotoCreditService.shared
     ) {
         self.activity = activity
         self.lookupContext = WikipediaLookupContext(city: city, activity: activity)
         self.service = service
+        self.creditService = creditService
     }
 
     /// The best available summary text, preferring the enriched Wikipedia
@@ -52,6 +57,14 @@ final class CityActivityDetailViewModel {
         guard !self.hasLoaded else { return }
         self.hasLoaded = true
 
+        await self.enrichIfNeeded()
+        // The credit follows the photo the screen ends up showing.
+        if let imageURL = self.displayImageURL {
+            self.photoCredit = await self.creditService.credit(for: imageURL)
+        }
+    }
+
+    private func enrichIfNeeded() async {
         guard self.needsEnrichment || self.activity.imageURL == nil else { return }
 
         guard let title = self.lookupTitle else { return }

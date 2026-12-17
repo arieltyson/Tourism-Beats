@@ -22,7 +22,8 @@ struct CityActivityDetailView: View {
                 Self.Hero(
                     activity: self.activity,
                     city: self.city,
-                    enrichedImageURL: self.viewModel.displayImageURL
+                    enrichedImageURL: self.viewModel.displayImageURL,
+                    photoCredit: self.viewModel.photoCredit
                 )
                 Self.PracticalInfoCard(activity: self.activity)
                 Self.DescriptionCard(
@@ -58,6 +59,7 @@ extension CityActivityDetailView {
         let activity: CityActivity
         let city: CityModel
         let enrichedImageURL: URL?
+        let photoCredit: PhotoCredit?
 
         @Environment(\.colorScheme) private var scheme
 
@@ -71,6 +73,27 @@ extension CityActivityDetailView {
                         ActivityArtworkView(activity: self.activity.with(imageURL: self.enrichedImageURL))
                     }
                     .clipShape(.rect(cornerRadius: 20, style: .continuous))
+                    .overlay(alignment: .bottomTrailing) {
+                        if let photoCredit {
+                            // The author and licence, as the photo's Creative
+                            // Commons licence asks, linked to its Commons page.
+                            Link(destination: photoCredit.filePage) {
+                                Text(photoCredit.text)
+                                    .font(TypographyTokens.footnote)
+                                    .foregroundStyle(AppColors.onImagePrimary)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.trailing)
+                                    .padding(.horizontal, SpacingTokens.xSmall)
+                                    .padding(.vertical, SpacingTokens.xxSmall)
+                                    .background(
+                                        AppColors.imageBadgeFill,
+                                        in: .rect(cornerRadius: SpacingTokens.xSmall, style: .continuous)
+                                    )
+                            }
+                            .padding(SpacingTokens.small)
+                            .accessibilityHint("Opens the photo's page on Wikimedia Commons")
+                        }
+                    }
 
                 VStack(alignment: .leading, spacing: SpacingTokens.xSmall) {
                     Text(self.activity.name)
