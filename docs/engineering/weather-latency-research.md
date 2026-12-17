@@ -19,3 +19,16 @@ Opening a city showed a spinner in its weather card on every visit. This note re
 - **Keeping data.** "Apple Weather Data may not be cached, pre-fetched, or stored ... other than on a temporary and limited basis" ([Apple Developer Program License Agreement, the WeatherKit attachment, section 1.6](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/)). Every WeatherKit result carries `metadata.expirationDate` (WeatherKit's interface in the iOS 27.3 SDK), so the app keeps a reading until that date and no longer, and never shows one after it.
 - **Crediting it.** Apps "must clearly display the Apple Weather trademark ( Weather), as well as the legal link to other data sources" ([WeatherKit, Get started](https://developer.apple.com/weatherkit/get-started/)). The card keeps both.
 - **Cost.** Membership "includes up to 500,000 WeatherKit API calls per month" ([agreement, attachment on subscriptions](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/); [Get started](https://developer.apple.com/weatherkit/get-started/)). Keeping readings until they expire also means fewer calls, so prefetching the one city a person is about to open stays well within it.
+
+## Measurements
+
+`Scripts/measure_weather.sh` times WeatherKit itself for twenty cities spread through the catalogue, asking for every forecast, as the card first did, and for current conditions only, then asking again at once. Which request goes first alternates by city, so neither gains from the other warming WeatherKit up. `DEVICE=<id>` runs it on a connected iPhone and `REV=<commit>` measures an earlier commit. `Scripts/measure_weather.sh --screen` opens eight cities in the app instead and reads from the app's own log how long each city's weather took to reach its card, because a UI test looking from outside sees the screen only every hundred milliseconds or so.
+
+WeatherKit on its own, in milliseconds, medians over twenty cities on 17 December 2026.
+
+| Where | First call of a launch | Every forecast | Current conditions | Asked again at once | Valid for |
+| --- | --- | --- | --- | --- | --- |
+| iPhone 15 Pro Max on Wi-Fi | 268 | 130 | 70 to 106 when asked first | 1 | 300 s |
+| Simulator on the Mac's Wi-Fi | about 1,500 | 194 | 110 to 163 when asked first | 1 | 300 s |
+
+Three things follow. WeatherKit itself is quick once it has signed in, well under the one-second limit. Every reading is valid for only five minutes, so saving readings to disk for later visits would almost never help, and Apple's terms prefer that anyway. And WeatherKit keeps readings in memory within a launch, so the slow part of a visit is not WeatherKit but the card, which starts in its loading state, asks only once it is on screen, and fades its spinner out over a third of a second however fast the answer comes.

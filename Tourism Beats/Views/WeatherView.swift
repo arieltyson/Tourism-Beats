@@ -16,7 +16,7 @@ struct WeatherView: View {
     }
 
     init(city: CityModel) {
-        _viewModel = State(initialValue: WeatherViewModel(coordinate: city.coordinate))
+        _viewModel = State(initialValue: WeatherViewModel(cityID: city.id, coordinate: city.coordinate))
     }
 
     var body: some View {
