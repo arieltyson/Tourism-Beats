@@ -18,27 +18,7 @@ extension CityActivityService {
                   let resolvedURL = imageMap[qid]
             else { return activity }
 
-            return CityActivity(
-                id: activity.id,
-                name: activity.name,
-                summary: activity.summary,
-                category: activity.category,
-                kind: activity.kind,
-                imageURL: resolvedURL,
-                officialURL: activity.officialURL,
-                sourceURL: activity.sourceURL,
-                sourceName: activity.sourceName,
-                hours: activity.hours,
-                price: activity.price,
-                address: activity.address,
-                directions: activity.directions,
-                timingTip: activity.timingTip,
-                latitude: activity.latitude,
-                longitude: activity.longitude,
-                wikidataIdentifier: activity.wikidataIdentifier,
-                sourcePageTitle: activity.sourcePageTitle,
-                sourceAnchor: activity.sourceAnchor
-            )
+            return activity.with(imageURL: resolvedURL)
         }
     }
 
@@ -64,18 +44,11 @@ extension CityActivityService {
             for (qid, entity) in response.entities {
                 guard let claims = entity.claims?["P18"],
                       let firstClaim = claims.first,
-                      let fileName = firstClaim.mainsnak.datavalue?.value.stringValue
+                      let fileName = firstClaim.mainsnak.datavalue?.value.stringValue,
+                      let imageURL = WikimediaImageURL.commonsFile(fileName)
                 else { continue }
 
-                let encoded = fileName
-                    .replacingOccurrences(of: " ", with: "_")
-                    .addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
-
-                if !encoded.isEmpty,
-                   let imageURL = URL(string: "https://commons.wikimedia.org/wiki/Special:FilePath/\(encoded)")
-                {
-                    map[qid] = imageURL
-                }
+                map[qid] = imageURL
             }
             return map
         } catch {

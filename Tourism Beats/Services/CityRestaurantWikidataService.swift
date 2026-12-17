@@ -107,7 +107,7 @@ enum CityRestaurantWikidataService {
             request.cachePolicy = .useProtocolCachePolicy
             request.timeoutInterval = 15
             request.setValue(
-                "TourismBeats/1.0 (\(Bundle.main.bundleIdentifier ?? "city-restaurants"))",
+                AppUserAgent.value,
                 forHTTPHeaderField: "User-Agent"
             )
 

@@ -48,6 +48,8 @@ enum CityActivityAPIModels {
         let addrStreet: String?
         let addrHousenumber: String?
         let addrCity: String?
+        let image: String?
+        let wikimediaCommons: String?
 
         private enum CodingKeys: String, CodingKey {
             case name
@@ -63,6 +65,16 @@ enum CityActivityAPIModels {
             case addrStreet = "addr:street"
             case addrHousenumber = "addr:housenumber"
             case addrCity = "addr:city"
+            case image
+            case wikimediaCommons = "wikimedia_commons"
+        }
+
+        /// The photo the mapper attached to the place. OpenStreetMap's wiki
+        /// asks for `wikimedia_commons` over `image`, whose licence a direct
+        /// link can lose, so it comes first, and either counts only when it
+        /// names a Commons file.
+        var commonsImageURL: URL? {
+            WikimediaImageURL.commonsFile(self.wikimediaCommons) ?? WikimediaImageURL.commonsFile(self.image)
         }
     }
 
@@ -80,6 +92,7 @@ enum CityActivityAPIModels {
         let openingHours: String?
         let fee: String?
         let address: String?
+        var imageURL: URL?
     }
 
     // MARK: Wikipedia

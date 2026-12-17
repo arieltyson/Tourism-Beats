@@ -102,7 +102,7 @@ extension WikivoyageActivityGuideParser {
                 kind: kind
             ),
             kind: kind,
-            imageURL: nil,
+            imageURL: WikimediaImageURL.commonsFile(parameters["image"]),
             officialURL: self.url(from: parameters["url"]),
             sourceURL: self.guideURL(for: guidePageTitle, anchor: sourceAnchor),
             sourceName: "Wikivoyage",

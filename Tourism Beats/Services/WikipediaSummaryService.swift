@@ -173,7 +173,7 @@ actor WikipediaSummaryService: WikipediaSummaryProviding {
         request.cachePolicy = .useProtocolCachePolicy
         request.timeoutInterval = 10
         request.setValue(
-            "TourismBeats/1.0 (\(Bundle.main.bundleIdentifier ?? "wikipedia-summary"))",
+            AppUserAgent.value,
             forHTTPHeaderField: "User-Agent"
         )
         request.setValue("application/json", forHTTPHeaderField: "Accept")

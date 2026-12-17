@@ -43,3 +43,68 @@ enum WikimediaImageURL {
         ["jpg", "jpeg", "png", "gif", "webp", "heic"].contains(url.pathExtension.lowercased())
     }
 }
+
+// MARK: - Commons Files
+
+extension WikimediaImageURL {
+    /// The display-width image for a Wikimedia Commons file named by a source,
+    /// such as a Wikivoyage listing's `image` field, an OpenStreetMap
+    /// `wikimedia_commons` or `image` tag, or a Wikidata `P18` claim.
+    ///
+    /// Sources write the file as `File:Name.jpg`, as a bare `Name.jpg`, or as a
+    /// link to its Commons page or upload. Anything else is refused: a
+    /// `Category:` holds many photos rather than this place's own, a list of
+    /// several files names no single photo, a drawing such as an SVG map isn't
+    /// a photo of the place, and a link to another host may track the person
+    /// and carries no licence the app can credit.
+    ///
+    /// `Special:FilePath` with a width redirects to a thumbnail that Wikimedia
+    /// renders once and caches at its edge, where the original upload can be
+    /// tens of megabytes.
+    static func commonsFile(
+        _ value: String?,
+        width: Int = ImageLoadingTokens.wikimediaDisplayWidth
+    ) -> URL? {
+        guard let name = self.commonsFileName(value) else { return nil }
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = "commons.wikimedia.org"
+        components.path = "/wiki/Special:FilePath/\(name)"
+        components.queryItems = [URLQueryItem(name: "width", value: String(width))]
+        return components.url
+    }
+
+    /// The file's name with spaces as underscores, or nil when the value
+    /// doesn't name exactly one Commons photo.
+    static func commonsFileName(_ value: String?) -> String? {
+        guard var text = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty, !text.contains(";"), !text.contains("|")
+        else { return nil }
+
+        if let url = URL(string: text), let host = url.host()?.lowercased() {
+            switch host {
+            case "commons.wikimedia.org", "commons.m.wikimedia.org":
+                // https://commons.wikimedia.org/wiki/File:Name.jpg
+                guard url.pathComponents.count == 3, url.pathComponents[1] == "wiki" else { return nil }
+                text = url.pathComponents[2]
+            case "upload.wikimedia.org":
+                // https://upload.wikimedia.org/wikipedia/commons/a/ab/Name.jpg
+                guard url.path().hasPrefix("/wikipedia/commons/"), !url.path().contains("/thumb/") else { return nil }
+                text = url.lastPathComponent
+            default:
+                return nil
+            }
+        }
+
+        text = text.removingPercentEncoding ?? text
+        for prefix in ["File:", "Image:"] where text.lowercased().hasPrefix(prefix.lowercased()) {
+            text = String(text.dropFirst(prefix.count))
+        }
+        let name = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: " ", with: "_")
+        guard !name.isEmpty, !name.contains("/"), !name.lowercased().hasPrefix("category:"),
+              let fileURL = URL(string: "https://commons.wikimedia.org/\(name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "")"),
+              self.isRaster(fileURL)
+        else { return nil }
+        return name
+    }
+}

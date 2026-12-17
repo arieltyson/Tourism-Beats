@@ -9,7 +9,10 @@ typealias Models = CityActivityAPIModels
 
 actor CityActivityService: CityActivityProviding {
     static let shared = CityActivityService()
-    private static let cacheVersion = "v8"
+    /// v9 keeps the photos Wikivoyage, OpenStreetMap and Wikidata send for
+    /// every source and adds geotagged Commons photos, so guides saved before
+    /// then are built again.
+    private static let cacheVersion = "v9"
     private static let desiredActivityCount = 6
     /// The City tab shows the top six, but trip planning needs a deeper pool so
     /// longer itineraries can be filled without repeating places.
@@ -168,7 +171,22 @@ extension CityActivityService {
             limit: Self.rankedActivityLimit
         )
 
-        let activities = await self.enrichFallbackActivitiesIfNeeded(rankedActivities, for: city)
+        // Any activity can carry a Wikidata ID, Wikivoyage listings most of
+        // all, so their photos are looked up once for the whole ranked list,
+        // in one request, before the slower Wikipedia lookups for the rest.
+        let withPhotos = await self.resolveWikidataImages(for: rankedActivities)
+        // Commons photos are searched alongside the Wikipedia lookups, so a
+        // first visit waits no longer. A Wikipedia lead image is chosen by the
+        // article's editors, so it wins when both find one.
+        async let commonsPhotos = self.resolveCommonsPhotos(for: withPhotos)
+        let enriched = await self.enrichFallbackActivitiesIfNeeded(withPhotos, for: city)
+        let commonsPhotoByID = Dictionary(
+            (await commonsPhotos).compactMap { activity in activity.imageURL.map { (activity.id, $0) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let activities = enriched.map { activity in
+            activity.imageURL == nil ? activity.with(imageURL: commonsPhotoByID[activity.id]) : activity
+        }
         return (activities, isPartial: overpass == nil)
     }
 
@@ -238,7 +256,7 @@ extension CityActivityService {
         request.cachePolicy = .useProtocolCachePolicy
         request.timeoutInterval = timeout
         request.setValue(
-            "TourismBeats/1.0 (\(Bundle.main.bundleIdentifier ?? "city-activities"))",
+            AppUserAgent.value,
             forHTTPHeaderField: "User-Agent"
         )
 

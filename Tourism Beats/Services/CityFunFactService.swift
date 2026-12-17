@@ -194,7 +194,7 @@ actor CityFunFactService: CityFunFactProviding {
         request.cachePolicy = .returnCacheDataElseLoad
         request.timeoutInterval = 8
         request.setValue(
-            "TourismBeats/1.0 (City facts)",
+            AppUserAgent.value,
             forHTTPHeaderField: "User-Agent"
         )
         return request

@@ -182,7 +182,7 @@ struct OverpassClient: Sendable {
         var request = URLRequest(url: url)
         request.timeoutInterval = self.requestTimeout
         request.setValue(
-            "TourismBeats/1.0 (\(Bundle.main.bundleIdentifier ?? "tourism-beats"))",
+            AppUserAgent.value,
             forHTTPHeaderField: "User-Agent"
         )
         return request

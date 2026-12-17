@@ -74,7 +74,8 @@ extension CityActivityService {
                 website: element.tags?.website,
                 openingHours: element.tags?.openingHours,
                 fee: element.tags?.fee,
-                address: self.buildAddress(from: element.tags)
+                address: self.buildAddress(from: element.tags),
+                imageURL: element.tags?.commonsImageURL
             ))
         }
 
@@ -159,11 +160,13 @@ extension CityActivityService {
     ) -> CityActivity {
         let result = Models.categoryFromPOI(poi: poi)
 
+        // The article's lead image is chosen by its editors, so it comes
+        // before the photo a mapper attached to the place.
         let imageURL = WikimediaImageURL.preferred(
             thumbnail: page?.thumbnail.flatMap { URL(string: $0.source) },
             original: page?.original.flatMap { URL(string: $0.source) },
             originalWidth: page?.original?.width
-        )
+        ) ?? poi.imageURL
 
         let summary = if let extract = page?.extract, !extract.isEmpty {
             Self.cleanExtract(extract)

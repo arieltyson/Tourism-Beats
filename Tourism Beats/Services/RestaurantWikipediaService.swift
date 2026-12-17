@@ -128,7 +128,7 @@ enum RestaurantWikipediaService {
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
         request.setValue(
-            "TourismBeats/1.0 (\(Bundle.main.bundleIdentifier ?? "restaurants"))",
+            AppUserAgent.value,
             forHTTPHeaderField: "User-Agent"
         )
 

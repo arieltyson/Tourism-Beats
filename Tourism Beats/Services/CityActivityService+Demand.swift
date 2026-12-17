@@ -115,7 +115,7 @@ extension CityActivityService {
             request.cachePolicy = .useProtocolCachePolicy
             request.timeoutInterval = 15
             request.setValue(
-                "TourismBeats/1.0 (activity-demand)",
+                AppUserAgent.value,
                 forHTTPHeaderField: "User-Agent"
             )
 
