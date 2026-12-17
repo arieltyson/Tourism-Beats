@@ -17,6 +17,7 @@
         "Tourism Beats.xcodeproj",
         "Tourism-Beats-Info.plist"
       ],
+      "simulator": "Tourism Beats Check",
       "params": {
         "destination": "platform=iOS Simulator,name=Tourism Beats Check"
       },

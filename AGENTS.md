@@ -25,7 +25,7 @@ Design is how it works, and simplicity means bringing order to complexity, which
 - Data. Keep one source of truth for each piece of state, validate input where it enters the system, and make migrations reversible and retried operations safe to repeat.
 - Concurrency. Use the language's structured concurrency, avoid shared mutable state, and give slow work a timeout and a way to cancel.
 - Errors. Handle every failure on purpose, with a helpful message for the person and a useful record for the developer, and test those failure paths.
-- Tests. Test behaviour through public interfaces, and make sure each new test fails without the change it covers. If a test fails, fix the cause, and change the test only when the test itself is wrong.
+- Tests. Test behaviour through public interfaces, and make sure each new test fails without the change it covers. Keep logic where it can be tested without a simulator or a browser, such as in a package, because those tests take seconds. If a test fails, fix the cause, and change the test only when the test itself is wrong.
 - Security and privacy. Meet OWASP ASVS 5.0 Level 2 where it applies, or Level 3 for health, financial or other highly sensitive data. Grant the least access, collect the least data, and keep secrets and personal details out of the repository and the logs.
 - Dependencies. Prefer the standard library and the platform. Before adding a package, confirm in its official registry that it exists, is maintained and has a suitable licence, and then pin its version.
 - Performance. Measure before optimising. On the web, aim for LCP within 2.5 seconds, INP within 200 milliseconds and CLS within 0.1 for 75 percent of visits, and elsewhere use the platform's own targets.
@@ -35,15 +35,15 @@ Design is how it works, and simplicity means bringing order to complexity, which
 
 - Read the relevant code, tests and project instructions before changing anything, and follow the project's conventions over these defaults. Check the official documentation for the versions actually installed.
 - Make routine decisions yourself and keep going without asking for approval. If a service or file is missing, put a clearly labelled fake behind an interface and say so in the final report.
-- Keep a checklist of the plan's items, work through it one small and complete change at a time, and finish only when each item is done or truly blocked. Keep to the scope of the plan, leave no TODOs or placeholders, update the documentation in the same change, and put unrelated problems in the final report.
+- Keep a checklist of the plan's items, work through it one small and complete change at a time, and finish only when each item is done or truly blocked. For a plan of several steps, use the `carry-out` skill, which keeps the session going through `harness plan` and sends each step to the cheapest model that suits it. Keep to the scope of the plan, leave no TODOs or placeholders, update the documentation in the same change, and put unrelated problems in the final report.
 - Pause only the affected step, and carry on with everything else, when a step would destroy data or history that can't be restored, force-push, delete unmerged work, spend money, touch production data or weaken security.
 
 ## Delivering a change
 
 The `harness` command checks each change the same way whichever agent wrote it, and the `deliver` skill walks through these steps.
 
-1. Run the formatter, linter, type checker and tests that apply, then run the product and look at the result, using screenshots for anything visual. Fix what you find before moving on.
-2. Stage only the intended paths and run `harness verify`. It checks exactly what is staged, in a separate copy of the repository, and skips jobs whose inputs haven't changed since they last passed. A commit is refused until the staged tree has passed.
+1. While you work, run only the tests for the code you're changing, such as `harness run JOB -- FILTER`, and leave the full suites to `harness verify`, so nothing runs twice. Then run the product and look at the result, using screenshots for anything visual. Fix what you find before moving on.
+2. Stage only the intended paths and run `harness verify`. It checks exactly what is staged, in a separate copy of the repository, with every test the change could affect, and skips jobs whose inputs haven't changed since they last passed. A commit is refused until the staged tree has passed.
 3. Commit with a conventional message such as `fix(login): Keep the session after a restart`, with no AI attribution, and push straight to main without a pull request when the task authorizes delivery. Main should always build.
 4. Before pushing, run `harness verify --push`, which runs the slower push jobs, such as UI suites, once on the tip. Pushing a task's commits together means those jobs run once for all of them.
 5. Open the final report with the outcome, then give the one-line git log, the decisions and departures from the plan with their reasons, anything you couldn't verify, and anything that needs the owner. Say that something works only if you ran it and saw it work.
