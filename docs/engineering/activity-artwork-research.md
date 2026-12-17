@@ -43,3 +43,14 @@ The first two runs weren't repeatable, with 61 photos in one and 87 in the next,
 | Before, second run | 29 | 290 | 85 (29%) | 270 (93%) |
 
 So before this work, seven of every ten activity cards showed the purple gradient, while more than nine in ten had a location that Apple's views could show.
+
+After the change, measured the same way on the same cities, against each baseline on the cities that were complete in both runs.
+
+| Compared with | Cities compared | Photos before | Photos after |
+| --- | --- | --- | --- |
+| First baseline | 25 | 72 of 250 (29%) | 92 of 250 (37%) |
+| Second baseline | 24 | 73 of 240 (30%) | 91 of 240 (38%) |
+
+The two baselines differ by a point and the change adds eight, so about one in nine of the cards that were blank now shows a photo of the place, from Wikivoyage's listings, OpenStreetMap's tags, Wikidata and geotagged Commons photos. Every other card with a location, 93 percent of all cards, shows Apple's Look Around or satellite view of the spot, and the few with no location show an illustration of what kind of place they are, so no card shows the gradient any more.
+
+Single cities still move from run to run, such as Cluj-Napoca, which had 7 and then 3 photos across the two baselines alone, because the sources rank places slightly differently each time. The totals are what to compare.

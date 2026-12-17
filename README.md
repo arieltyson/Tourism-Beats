@@ -59,7 +59,7 @@ Built with native Apple frameworks, Apple platform services and lightweight web 
 - [x] **Wikipedia** for city and activity summaries, and the opening of a notable restaurant's article
 - [x] **Wikivoyage** for travel-guide listings and its editors' notes on restaurants
 - [x] **Wikidata** for Michelin stars, awards and the articles that describe each place
-- [x] **Wikimedia Commons** for activity and destination images
+- [x] **Wikimedia Commons** for activity and destination images, including photos geotagged at a place
 
 ### Data Sources
 
@@ -83,7 +83,7 @@ Built with native Apple frameworks, Apple platform services and lightweight web 
 - 🗺️ **Interactive Map** with city pins and search
 - 🌍 **3D Globe** with a featured city carousel on the home screen
 - 🎵 **Trending Music** from city-specific Apple Music playlists
-- 🏛️ **Top Activities** from OpenStreetMap, Wikivoyage and Apple Maps, described from Wikipedia and each a tap away in Google Maps
+- 🏛️ **Top Activities** from OpenStreetMap, Wikivoyage and Apple Maps, described from Wikipedia and each a tap away in Google Maps. Each card shows a photo of the place, with its photographer and licence credited on the place's page, or Apple's Look Around or satellite view of where it stands, so no card is left blank ([why](docs/engineering/activity-artwork-research.md))
 - 🍴 **Top Restaurants** ranked on what Apple Maps' diners rate highest and on Michelin stars and other awards, with up to three starred places among the first six, a two or three sentence note from Wikipedia or Wikivoyage on why each is worth a visit, and the dish a guide singles out where one does, filtered by any of dozens of cuisines
 - 🍽️ **Food Journal** to track restaurants, best dishes and meal photos in each city. A new journal opens on the world's fifteen gastronomic capitals, ranked on Michelin stars, The World's 50 Best Restaurants and culinary heritage, with the five best cuisines from the TasteAtlas Awards a filter away
 - ✈️ **Trip Planner** to create and manage itineraries, and to fill any trip or day with suggested sights and restaurants from the city guide, grouped by area, centred on your hotel when you add one, and reviewed before they're added
