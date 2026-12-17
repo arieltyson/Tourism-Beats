@@ -1,16 +1,17 @@
 import MapKit
 import OSLog
 
-// MARK: - RestaurantLookAroundService
+// MARK: - LookAroundSnapshotService
 
-/// Street-level Look Around snapshots of restaurant frontages.
+/// Street-level Look Around snapshots of a place, such as a restaurant's
+/// frontage or the street in front of a sight.
 ///
 /// Look Around only exists where Apple has collected imagery, so a missing
 /// scene is a normal answer, remembered so the card goes straight to its map
 /// fallback next time. Request failures are not remembered, so a throttled or
 /// offline request is retried on a later visit.
-actor RestaurantLookAroundService {
-    static let shared = RestaurantLookAroundService()
+actor LookAroundSnapshotService {
+    static let shared = LookAroundSnapshotService()
 
     private enum Lookup {
         case image(UIImage)
@@ -20,19 +21,15 @@ actor RestaurantLookAroundService {
     private var cache: [String: Lookup] = [:]
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "TourismBeats",
-        category: "RestaurantLookAround"
+        category: "LookAround"
     )
 
     func snapshot(
-        for restaurant: CityRestaurant,
+        of place: MapPlace,
         size: CGSize,
         scale: CGFloat
     ) async -> UIImage? {
-        guard let latitude = restaurant.latitude, let longitude = restaurant.longitude else {
-            return nil
-        }
-
-        let key = "\(restaurant.id)_\(Int(size.width))x\(Int(size.height))@\(scale)"
+        let key = "\(place.id)_\(Int(size.width))x\(Int(size.height))@\(scale)"
 
         switch self.cache[key] {
         case let .image(image):
@@ -45,8 +42,8 @@ actor RestaurantLookAroundService {
 
         do {
             let image = try await Self.generateSnapshot(
-                mapItemIdentifier: restaurant.mapItemIdentifier,
-                coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude),
+                mapItemIdentifier: place.mapItemIdentifier,
+                coordinate: CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude),
                 size: size,
                 scale: scale
             )
@@ -54,7 +51,7 @@ actor RestaurantLookAroundService {
             return image
         } catch {
             self.logger.debug(
-                "Look Around unavailable for \(restaurant.id, privacy: .public): \(error.localizedDescription, privacy: .public)"
+                "Look Around unavailable for \(place.id, privacy: .public): \(error.localizedDescription, privacy: .public)"
             )
             return nil
         }

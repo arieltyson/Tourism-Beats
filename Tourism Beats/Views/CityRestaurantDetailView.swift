@@ -189,11 +189,8 @@ extension CityRestaurantDetailView.Hero {
 
         var body: some View {
             ZStack {
-                if self.restaurant.latitude != nil, self.restaurant.longitude != nil {
-                    RestaurantPreviewImage(
-                        restaurant: self.restaurant,
-                        snapshotSize: CGSize(width: 360, height: 270)
-                    )
+                if let place = self.restaurant.previewPlace {
+                    PlacePreviewImage(place: place)
                 } else {
                     LinearGradient(
                         colors: [

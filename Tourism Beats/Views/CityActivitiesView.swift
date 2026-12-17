@@ -155,7 +155,7 @@ extension CityActivitiesView {
         var body: some View {
             Color.clear
                 .overlay {
-                    Self.ActivityArtwork(activity: self.activity)
+                    ActivityArtworkView(activity: self.activity)
                 }
                 .overlay {
                     LinearGradient(
@@ -175,7 +175,8 @@ extension CityActivitiesView {
                         .foregroundStyle(AppColors.onImagePrimary)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
-                        .padding(SpacingTokens.small)
+                        .padding([.horizontal, .top], SpacingTokens.small)
+                        .padding(.bottom, GuideCardTokens.nameBottomInset)
                 }
                 .clipShape(.rect(cornerRadius: GuideCardTokens.cornerRadius, style: .continuous))
                 .overlay {
@@ -196,90 +197,7 @@ extension CityActivitiesView {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(self.activity.name)
                 .accessibilityHint("Opens the full activity details")
-        }
-    }
-}
-
-extension CityActivitiesView.ActivityCard {
-    private struct ActivityArtwork: View {
-        let activity: CityActivity
-
-        var body: some View {
-            Group {
-                if let imageURL = self.activity.imageURL {
-                    PipelineImage(url: imageURL) { phase in
-                        switch phase {
-                        case .empty:
-                            Self.loadingPlaceholder
-                        case let .success(image):
-                            FilledImage(image: image)
-                        case .failure:
-                            Self.placeholder
-                        @unknown default:
-                            Self.placeholder
-                        }
-                    }
-                } else {
-                    Self.placeholder
-                }
-            }
-        }
-
-        private static var placeholder: some View {
-            placeholderBackground
-                .overlay(alignment: .topTrailing) {
-                    placeholderBadge(symbolName: "sparkles.rectangle.stack.fill")
-                        .padding(SpacingTokens.small)
-                }
-        }
-
-        private static var loadingPlaceholder: some View {
-            placeholderBackground
-                .overlay(alignment: .topTrailing) {
-                    loadingBadge
-                        .padding(SpacingTokens.small)
-                }
-        }
-
-        private static var placeholderBackground: some View {
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            AppColors.info.opacity(0.65),
-                            AppColors.violet.opacity(0.72),
-                            AppColors.magenta.opacity(0.68)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-        }
-
-        private static func placeholderBadge(symbolName: String) -> some View {
-            ZStack {
-                Circle()
-                    .fill(AppColors.imageBadgeFill)
-
-                Image(systemName: symbolName)
-                    .font(.system(.headline, design: .rounded).weight(.semibold))
-                    .foregroundStyle(AppColors.onImagePrimary.opacity(0.92))
-            }
-            .frame(width: 34, height: 34)
-        }
-
-        private static var loadingBadge: some View {
-            DelayedReveal {
-                ZStack {
-                    Circle()
-                        .fill(AppColors.imageBadgeFill)
-
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(AppColors.onImagePrimary)
-                }
-                .frame(width: 34, height: 34)
-            }
+                .accessibilityIdentifier("ActivityCard")
         }
     }
 }

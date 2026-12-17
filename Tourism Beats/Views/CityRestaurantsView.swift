@@ -150,11 +150,8 @@ extension CityRestaurantsView {
 
         var body: some View {
             ZStack {
-                if self.restaurant.latitude != nil, self.restaurant.longitude != nil {
-                    RestaurantPreviewImage(
-                        restaurant: self.restaurant,
-                        snapshotSize: CGSize(width: 180, height: 135)
-                    )
+                if let place = self.restaurant.previewPlace {
+                    PlacePreviewImage(place: place)
                 } else {
                     Self.backgroundGradient(for: self.restaurant)
                 }
@@ -188,7 +185,8 @@ extension CityRestaurantsView {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(SpacingTokens.medium)
+                .padding([.horizontal, .top], SpacingTokens.medium)
+                .padding(.bottom, GuideCardTokens.nameBottomInset)
             }
             .clipShape(.rect(cornerRadius: GuideCardTokens.cornerRadius, style: .continuous))
             .overlay {

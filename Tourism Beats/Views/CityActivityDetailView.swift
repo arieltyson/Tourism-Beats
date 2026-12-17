@@ -63,7 +63,14 @@ extension CityActivityDetailView {
 
         var body: some View {
             VStack(alignment: .leading, spacing: SpacingTokens.medium) {
-                Self.HeroArtwork(imageURL: self.enrichedImageURL)
+                // The same artwork as the card, so the place looks the same
+                // on both screens, with a photo the screen found once open.
+                Color.clear
+                    .aspectRatio(4 / 3, contentMode: .fit)
+                    .overlay {
+                        ActivityArtworkView(activity: self.activity.with(imageURL: self.enrichedImageURL))
+                    }
+                    .clipShape(.rect(cornerRadius: 20, style: .continuous))
 
                 VStack(alignment: .leading, spacing: SpacingTokens.xSmall) {
                     Text(self.activity.name)
@@ -299,58 +306,6 @@ extension CityActivityDetailView {
                         )
                 }
             }
-        }
-    }
-}
-
-// MARK: - HeroArtwork
-
-extension CityActivityDetailView.Hero {
-    private struct HeroArtwork: View {
-        let imageURL: URL?
-
-        var body: some View {
-            Color.clear
-                .aspectRatio(4 / 3, contentMode: .fit)
-                .overlay {
-                    if let imageURL {
-                        PipelineImage(url: imageURL) { phase in
-                            switch phase {
-                            case .empty:
-                                Self.placeholder
-                            case let .success(image):
-                                FilledImage(image: image)
-                            case .failure:
-                                Self.placeholder
-                            @unknown default:
-                                Self.placeholder
-                            }
-                        }
-                    } else {
-                        Self.placeholder
-                    }
-                }
-                .clipShape(.rect(cornerRadius: 20, style: .continuous))
-        }
-
-        private static var placeholder: some View {
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            AppColors.info.opacity(0.72),
-                            AppColors.violet.opacity(0.82),
-                            AppColors.magenta.opacity(0.78)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .overlay {
-                    Image(systemName: "map.fill")
-                        .font(.system(.largeTitle, design: .rounded))
-                        .foregroundStyle(AppColors.onImagePrimary.opacity(0.92))
-                }
         }
     }
 }

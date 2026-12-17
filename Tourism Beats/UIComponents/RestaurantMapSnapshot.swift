@@ -20,7 +20,7 @@ struct RestaurantMapSnapshot: View {
         }
         .animation(.smooth(duration: 0.4), value: self.image != nil)
         .task(id: "\(self.latitude)_\(self.longitude)") {
-            self.image = await RestaurantMapSnapshotService.shared.snapshot(
+            self.image = await MapSnapshotService.shared.snapshot(
                 latitude: self.latitude,
                 longitude: self.longitude,
                 size: self.snapshotSize,

@@ -1,9 +1,12 @@
 import MapKit
 
-// MARK: - RestaurantMapSnapshotService
+// MARK: - MapSnapshotService
 
-actor RestaurantMapSnapshotService {
-    static let shared = RestaurantMapSnapshotService()
+/// Tilted satellite views of a place, for restaurant and activity cards and
+/// for a city whose photo didn't load. Snapshots stay in memory only, because
+/// Apple's terms allow map data to be cached only temporarily.
+actor MapSnapshotService {
+    static let shared = MapSnapshotService()
 
     /// A tilted camera reads as a place rather than a plan, and realistic
     /// elevation renders buildings in 3D wherever Apple has that data.
