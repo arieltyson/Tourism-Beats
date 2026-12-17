@@ -65,5 +65,12 @@
         }
       ]
     }
+  },
+  "release": {
+    "project": "Tourism Beats.xcodeproj",
+    "scheme": "Tourism Beats",
+    "platforms": [
+      "iOS"
+    ]
   }
 }
