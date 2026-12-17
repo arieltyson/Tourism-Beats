@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 if ! TEST_RUNNER_GENERATE_AWARD_SNAPSHOT=1 \
-    harness run ios -- -only-testing:"Tourism BeatsTests/RestaurantAwardSnapshotGenerator" >"$log" 2>&1; then
+    dev-harness run ios -- -only-testing:"Tourism BeatsTests/RestaurantAwardSnapshotGenerator" >"$log" 2>&1; then
     tail -40 "$log"
     echo "The awards weren't generated." >&2
     exit 1

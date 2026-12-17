@@ -30,3 +30,16 @@ A city's Top Activities shows six cards, and until December 2026 a card whose pl
 Commons photos are mostly under Creative Commons licences, whose credit line needs the author's name, the work's title where given, and the licence, in a format "reasonable to the medium or means" ([Commons:Credit line](https://commons.wikimedia.org/wiki/Commons:Credit_line), [Reusing content outside Wikimedia](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia)). The app credits its sources in Settings, so Commons, OpenStreetMap and Apple Maps are credited there, and each photo's own page stays one tap away from the activity's detail screen.
 
 Paid sources such as Google Places photos were not considered, because the app spends no money on data.
+
+## Measurements
+
+`Scripts/measure_activity_artwork.sh` builds each city's guide as a first visit would, with the app's own pipeline on the check simulator, for thirty cities spread evenly through the catalogue plus Zermatt, and counts the first ten cards, which is what fits on an iPhone 17 Pro. `Scripts/compare_activity_artwork.py` compares two runs.
+
+The first two runs weren't repeatable, with 61 photos in one and 87 in the next, because a city's guide changes with how fast OpenStreetMap's Overpass server answers. Portland got no cards at all in one run and Belgrade went from 2 photos to 10. The measurement now waits five seconds between cities, as Overpass asks of clients, retries a guide that came back without OpenStreetMap up to three times, and marks each city complete or not, so runs are compared only on cities complete in both. Two baseline runs of the code before this work then agreed within two cards.
+
+| Run | Cities compared | Cards | With a photo | With a location |
+| --- | --- | --- | --- | --- |
+| Before, first run | 29 | 290 | 83 (29%) | 273 (94%) |
+| Before, second run | 29 | 290 | 85 (29%) | 270 (93%) |
+
+So before this work, seven of every ten activity cards showed the purple gradient, while more than nine in ten had a location that Apple's views could show.
