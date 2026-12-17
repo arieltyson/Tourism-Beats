@@ -15,4 +15,4 @@ Each item is checked with `dev-harness verify` before its commit and `dev-harnes
 - [x] Have `dev-harness sync` rewrite the old `harness verify`, `harness run` and `harness.json` names in a project's notes, which this project needed by hand. Checked by a dev-harness test that fails without it.
 - [x] Have `dev-harness doctor` report when a job's check simulator is missing for the project it runs in, because it said Ready while "Tourism Beats Check" was gone. Checked by a dev-harness test that fails without it.
 - [x] Have `dev-harness verify` list tracked files with changes that aren't staged, so an agent sees at once that it checked less than it meant to. Checked by a dev-harness test that fails without it.
-- [ ] Add a dev-harness improvement for each other shortcoming noticed while doing this plan, and record a lesson with `dev-harness learn` for each failure fixed. Checked by `dev-harness lessons` and the dev-harness tests.
+- [x] Add a dev-harness improvement for each other shortcoming noticed while doing this plan, and record a lesson with `dev-harness learn` for each failure fixed. Checked by `dev-harness lessons` and the dev-harness tests.
