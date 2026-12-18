@@ -264,6 +264,12 @@ private struct HomeFeaturedCitiesCarousel: View {
         .onChange(of: self.centredPosition) { _, newPosition in
             self.viewModel.dealCities(around: newPosition)
         }
+        // A new centre cancels the wait, so only a card that stays put has
+        // its weather fetched.
+        .task(id: self.centredPosition) {
+            guard (try? await Task.sleep(for: HomeViewModel.weatherPrefetchDelay)) != nil else { return }
+            self.viewModel.cityCameToRest(at: self.centredPosition)
+        }
         .sensoryFeedback(.selection, trigger: self.centredPosition)
     }
 

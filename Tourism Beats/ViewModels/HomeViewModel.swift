@@ -27,6 +27,11 @@ final class HomeViewModel {
     private var deck = HomeCityDeck(cities: [])
     /// Starts loading photos for cards about to appear.
     @ObservationIgnored var prefetchImages: @Sendable ([URL]) -> Void = { ImagePipeline.shared.prefetch($0) }
+    /// Starts the weather for the city a person may be about to open.
+    @ObservationIgnored var prefetchWeather: @MainActor (CityModel) -> Void = { CityWeatherStore.shared.prefetch($0) }
+    /// How long a card stays centred before its weather is fetched, so a
+    /// swipe through the carousel doesn't ask for every city it passes.
+    static let weatherPrefetchDelay: Duration = .milliseconds(600)
     private var lowestDealtPosition = 0
     private var highestDealtPosition = -1
 
@@ -81,6 +86,15 @@ final class HomeViewModel {
         let nearby = (position - Self.prefetchRadius ... position + Self.prefetchRadius)
             .compactMap { self.citiesByPosition[$0]?.imageURL }
         self.prefetchImages(nearby)
+    }
+
+    /// Starts the weather for the card resting at `position`, which is the
+    /// city a tap opens, and at launch also signs WeatherKit in, the slowest
+    /// part of the first city's weather (see
+    /// `docs/engineering/weather-latency-research.md`).
+    func cityCameToRest(at position: Int) {
+        guard let city = self.citiesByPosition[position] else { return }
+        self.prefetchWeather(city)
     }
 
     /// The cards to draw for a carousel resting or moving at `position`,

@@ -3,6 +3,15 @@ import SwiftUI
 struct CityContainerView: View {
     let city: CityModel
 
+    /// The page is built as the city is chosen, before it slides in, so its
+    /// weather starts here rather than once the weather card is drawn about
+    /// a fifth of a second later. Asking twice is harmless, because the
+    /// store shares one request per city and keeps a valid reading.
+    init(city: CityModel) {
+        self.city = city
+        CityWeatherStore.shared.prefetch(city)
+    }
+
     /// The page the pager shows, updated as soon as a swipe crosses midway.
     @State private var pageIndex = 0
     /// Where the pager is scrolled, set when the pager moves itself.

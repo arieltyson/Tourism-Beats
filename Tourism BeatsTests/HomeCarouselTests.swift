@@ -63,6 +63,18 @@ struct HomeCarouselTests {
         #expect(Set(cities).count == cities.count, "No city repeats before the deck runs out")
     }
 
+    @Test func theCityThatComesToRestHasItsWeatherFetched() {
+        let viewModel = HomeViewModel()
+        var fetched: [String] = []
+        viewModel.prefetchWeather = { fetched.append($0.id) }
+        viewModel.load(cities: Self.cities(count: 50))
+
+        viewModel.cityCameToRest(at: 3)
+
+        #expect(fetched == [viewModel.citiesByPosition[3]?.id].compactMap(\.self))
+        #expect(fetched.count == 1, "Only the resting city, not its neighbours")
+    }
+
     @Test func visibleCardsSpanTheCentreAndItsNeighbours() {
         let viewModel = HomeViewModel()
         viewModel.load(cities: Self.cities(count: 50))
