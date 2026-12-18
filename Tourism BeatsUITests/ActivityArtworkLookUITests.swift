@@ -44,6 +44,9 @@ final class ActivityArtworkLookUITests: XCTestCase {
         let zermatt = app.buttons["Zermatt, Switzerland"]
         XCTAssertTrue(zermatt.waitForExistence(timeout: 10))
         zermatt.tap()
+        // The city's own page first, with its clock and weather.
+        Thread.sleep(forTimeInterval: 3)
+        try self.look("city")
 
         let activities = app.buttons["Activities"].firstMatch
         XCTAssertTrue(activities.waitForExistence(timeout: 10), "No Activities page")

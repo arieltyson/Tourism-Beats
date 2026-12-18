@@ -1,50 +1,69 @@
-import CoreLocation
 import Foundation
 import OSLog
 
 @MainActor
 @Observable
 final class WeatherViewModel {
-    private(set) var weatherInfo: WeatherDisplayInfo?
-    private(set) var isLoading = true
-    private(set) var errorMessage: String?
+    enum State: Equatable {
+        case loading
+        case loaded(WeatherDisplayInfo)
+        case failed(WeatherLoadError)
+    }
+
+    private(set) var state: State
 
     @ObservationIgnored private let cityID: String
-    @ObservationIgnored private let coordinate: CLLocationCoordinate2D
-    @ObservationIgnored private let fetcher = WeatherFetcherService()
+    @ObservationIgnored private let latitude: Double
+    @ObservationIgnored private let longitude: Double
+    @ObservationIgnored private let store: CityWeatherStore
     /// When the card was made, so the log can say how long the weather took
     /// to reach it, which is the wait a person sees.
     @ObservationIgnored private let createdAt = ContinuousClock.now
+    @ObservationIgnored private var reportedReadyAtOnce = false
     @ObservationIgnored private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "TourismBeats",
         category: "Weather"
     )
 
-    /// Creating the model does no work; the view loads it when it appears,
-    /// so rebuilding the view never starts another request.
-    init(cityID: String, coordinate: CLLocationCoordinate2D) {
-        self.cityID = cityID
-        self.coordinate = coordinate
+    /// A city seen in the last few minutes starts with its weather, so its
+    /// card is filled on its first frame. Creating the model starts no
+    /// request; the view loads it when it appears.
+    init(city: CityModel, store: CityWeatherStore = .shared) {
+        self.cityID = city.id
+        self.latitude = city.coordinate.latitude
+        self.longitude = city.coordinate.longitude
+        self.store = store
+        self.state = store.current(for: city.id).map(State.loaded) ?? .loading
     }
 
-    /// Loads the weather once; later calls keep what's already shown.
+    /// Loads the weather unless it's already shown.
     func load() async {
-        guard self.weatherInfo == nil else { return }
-        self.isLoading = true
-        self.errorMessage = nil
+        guard case .loading = self.state else {
+            if !self.reportedReadyAtOnce, case .loaded = self.state {
+                self.reportedReadyAtOnce = true
+                self.logger.notice("Weather shown city=\(self.cityID, privacy: .public) since_card_ms=0 request_ms=0")
+            }
+            return
+        }
         let requested = ContinuousClock.now
         do {
-            self.weatherInfo = try await self.fetcher.fetchWeather(at: self.coordinate)
+            let info = try await self.store.load(cityID: self.cityID, latitude: self.latitude, longitude: self.longitude)
+            self.state = .loaded(info)
             // Notice rather than info, so the system keeps it for measurement.
             self.logger.notice(
                 "Weather shown city=\(self.cityID, privacy: .public) since_card_ms=\(Self.milliseconds(since: self.createdAt)) request_ms=\(Self.milliseconds(since: requested))"
             )
-        } catch is CancellationError {
-            // The page went away mid-load; the next appearance tries again.
         } catch {
-            self.errorMessage = "Weather unavailable."
+            self.state = .failed(error)
+            self.logger.error("Weather failed city=\(self.cityID, privacy: .public) reason=\(String(describing: error), privacy: .public)")
         }
-        self.isLoading = false
+    }
+
+    /// Asks again after a failure, from the card's Try Again button.
+    func retry() async {
+        guard case .failed = self.state else { return }
+        self.state = .loading
+        await self.load()
     }
 
     private static func milliseconds(since start: ContinuousClock.Instant) -> Int {
