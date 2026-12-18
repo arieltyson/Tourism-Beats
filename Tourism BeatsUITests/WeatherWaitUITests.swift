@@ -26,7 +26,7 @@ final class WeatherWaitUITests: XCTestCase {
 
     func testWeatherWait() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-inMemoryStore", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += ["-inMemoryStore", "-recordWeatherTimings", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let map = app.buttons.matching(identifier: "Map").firstMatch
         XCTAssertTrue(map.waitForExistence(timeout: 20), "No Map tab")

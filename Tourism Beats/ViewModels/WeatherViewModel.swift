@@ -42,6 +42,7 @@ final class WeatherViewModel {
             if !self.reportedReadyAtOnce, case .loaded = self.state {
                 self.reportedReadyAtOnce = true
                 self.logger.notice("Weather shown city=\(self.cityID, privacy: .public) since_card_ms=0 request_ms=0")
+                WeatherTimingRecord.append("Weather shown city=\(self.cityID) since_card_ms=0 request_ms=0")
             }
             return
         }
@@ -49,10 +50,10 @@ final class WeatherViewModel {
         do {
             let info = try await self.store.load(cityID: self.cityID, latitude: self.latitude, longitude: self.longitude)
             self.state = .loaded(info)
+            let timing = "city=\(self.cityID) since_card_ms=\(Self.milliseconds(since: self.createdAt)) request_ms=\(Self.milliseconds(since: requested))"
             // Notice rather than info, so the system keeps it for measurement.
-            self.logger.notice(
-                "Weather shown city=\(self.cityID, privacy: .public) since_card_ms=\(Self.milliseconds(since: self.createdAt)) request_ms=\(Self.milliseconds(since: requested))"
-            )
+            self.logger.notice("Weather shown \(timing, privacy: .public)")
+            WeatherTimingRecord.append("Weather shown \(timing)")
         } catch {
             self.state = .failed(error)
             self.logger.error("Weather failed city=\(self.cityID, privacy: .public) reason=\(String(describing: error), privacy: .public)")

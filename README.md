@@ -38,7 +38,7 @@ Built with native Apple frameworks, Apple platform services and lightweight web 
 - [x] **EventKitUI** for a permission-free New Event sheet that adds flights to any calendar account
 - [x] **MapKit** for the world map, city search, restaurant and activity discovery, and walking route maps
 - [x] **CoreLocation** for city distances and nearby filtering
-- [x] **WeatherKit** for live conditions and forecasts
+- [x] **WeatherKit** for live conditions
 - [x] **MusicKit** for Apple Music city charts, playlists and artwork
 - [x] **SceneKit** for the 3D Earth on the home screen
 - [x] **AVFoundation** for audio-session-aware playback
@@ -89,7 +89,7 @@ Built with native Apple frameworks, Apple platform services and lightweight web 
 - ✈️ **Trip Planner** to create and manage itineraries, and to fill any trip or day with suggested sights and restaurants from the city guide, grouped by area, centred on your hotel when you add one, and reviewed before they're added
 - ✈️ **Flight Countdown** in Settings, then Tools. It counts down to any flight, yours or a loved one's, found by airline and airport name or city. The count moves from months and days to days and hours to hours and minutes as departure nears, on one of five card designs or up to four of your own photos, each framed by dragging and pinching. A small or medium Home Screen widget counts down to your next flight and moves on once it departs, and a flight can be added to Apple, Google, Outlook or Notion Calendar without calendar access
 - ✅ **Bucket List** in Settings, then Tools, for the places you dream of and the things you want to do. One search finds countries and the app's cities, a city can be added or removed from its page, and items are checked off as you go, with fireworks waiting on an empty list
-- 🌤️ **Live Weather** from WeatherKit
+- 🌤️ **Live Weather** from WeatherKit, fetched as soon as a city is chosen and kept for the five minutes each reading is valid, so it is usually there when the page opens ([why](docs/engineering/weather-latency-research.md))
 - 🕐 **Local Time** with a live clock for every city, its hands sweeping and its face light by day and dark by night there
 - 🚶 **Walkability** scores and pedestrian insights. In each Walker's Paradise, with a Walk Score of 90 or more, a tap on Walking opens a minimap of a walk through the core of under 30 minutes, with numbered stops, arrows and the names of the streets it follows
 - 🛂 **Visa Requirements** for any passport and destination

@@ -35,7 +35,17 @@ if [ "$screen" = "--screen" ]; then
         exit 1
     fi
     grep '^WEATHER_SCREEN ' "$log" | sed 's/^WEATHER_SCREEN //'
-    if [ -z "${DEVICE:-}" ]; then
+    if [ -n "${DEVICE:-}" ]; then
+        # An iPhone's system log needs administrator rights to collect, so
+        # the app keeps its timings in a file for this run, copied off here.
+        echo "From the app's own record:"
+        timings=$(mktemp -d)
+        xcrun devicectl device copy from --device "$DEVICE" --domain-type appDataContainer \
+            --domain-identifier com.arieljtyson.Tourism-Beats \
+            --source Library/Caches/weather-timings.log --destination "$timings/weather-timings.log" >/dev/null
+        cat "$timings/weather-timings.log"
+        rm -rf "$timings"
+    else
         # The app logs how long each city's weather took to reach its card,
         # which is finer than the UI test can see from outside.
         echo "From the app's own log:"

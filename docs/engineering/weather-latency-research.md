@@ -32,3 +32,16 @@ WeatherKit on its own, in milliseconds, medians over twenty cities on 17 Decembe
 | Simulator on the Mac's Wi-Fi | about 1,500 | 194 | 110 to 163 when asked first | 1 | 300 s |
 
 Three things follow. WeatherKit itself is quick once it has signed in, well under the one-second limit. Every reading is valid for only five minutes, so saving readings to disk for later visits would almost never help, and Apple's terms prefer that anyway. And WeatherKit keeps readings in memory within a launch, so the slow part of a visit is not WeatherKit but the card, which starts in its loading state, asks only once it is on screen, and fades its spinner out over a third of a second however fast the answer comes.
+
+### The wait a person sees
+
+The app records how long each city's weather took to reach its card, from the moment the card was made, in its own log and, when a UI test launches it with `-recordWeatherTimings`, in a file that `Scripts/measure_weather.sh --screen` copies off an iPhone, whose system log needs administrator rights to collect. Measured on the iPhone 15 Pro Max on Wi-Fi, opening the same eight cities, with runs of the original card and the new one taken in turn so the network changed equally for both.
+
+| | Visits | Weather reached the card, median | Range | Request still running when the card asked, median | Spinner |
+| --- | --- | --- | --- | --- | --- |
+| Original card | 16 | 258 ms | 235 to 459 ms | 124 ms | On every visit, from the first frame |
+| New card | 16 | 201 ms | 183 to 485 ms | 54 ms | Never, since every wait was under a second |
+
+The weather now arrives about 60 milliseconds sooner, because the request starts when the city is chosen and asks for less, and most of what is left is the card being built and drawn, which happens whatever the weather does. The larger change is what a person sees in that fifth of a second: before, a spinner appeared at once on every visit and faded away, and now the card keeps its shape and fills in, with no indicator for a wait the research says people don't notice. A city opened again within five minutes shows its weather on the card's first frame, which the tests check.
+
+The same measurement on the simulator, driven by a UI test, varied from 0.3 to 4.5 seconds between runs of identical code, because a UI test inspects the app through its main thread, so it isn't used for comparisons. The simulator's first call of a launch took about three seconds against the iPhone's 268 milliseconds, and the carousel's prefetch now makes that call at launch, before any city is opened.
